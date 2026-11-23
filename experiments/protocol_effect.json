@@ -1,0 +1,27 @@
+{
+  "model": "ngram order 5, alpha 100.0",
+  "min_pos_0": {
+    "n_eval": 238405,
+    "log_loss": 1.68739
+  },
+  "min_pos_10": {
+    "n_eval": 226705,
+    "log_loss": 1.65319
+  },
+  "min_pos_30": {
+    "n_eval": 200705,
+    "log_loss": 1.63335
+  },
+  "min_pos_60": {
+    "n_eval": 161705,
+    "log_loss": 1.63845
+  },
+  "min_pos_90": {
+    "n_eval": 122705,
+    "log_loss": 1.62995
+  },
+  "first_90_positions": {
+    "n_eval": 115700,
+    "log_loss": 1.7483
+  }
+}
