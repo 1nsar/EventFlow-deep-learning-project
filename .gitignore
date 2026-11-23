@@ -1,0 +1,43 @@
+# Data (the raw CSVs are large and are distributed with the assignment)
+data/*.csv
+data/*.parquet
+data/cache/
+
+# Artefacts
+artifacts/
+*.pt
+*.pkl
+*.joblib
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Material distributed with the assignment, not our work. The repository is
+# meant to hold the code that reproduces our results; the brief and the starter
+# notebook belong to the course. Our reproduction of the starter model lives in
+# eventflow/run.py (the `template_logreg` row).
+AI2210 - Project.pdf
+template (1).ipynb
+
+# Scratch space (local chain scripts, throwaway outputs)
+scratchpad/
+
+# LaTeX build products
+reports/build/
+reports/*.aux
+reports/*.log
+reports/*.out
+reports/*.toc
+reports/*.fls
+reports/*.fdb_latexmk
+reports/*.synctex.gz
