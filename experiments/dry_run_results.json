@@ -1,0 +1,61 @@
+{
+  "ngram": {
+    "log_loss": 1.66899,
+    "accuracy": 0.47385,
+    "top3_accuracy": 0.72231,
+    "temperature": 1.0177
+  },
+  "gbm": {
+    "log_loss": 1.50939,
+    "accuracy": 0.52154,
+    "top3_accuracy": 0.76846,
+    "temperature": 0.9898
+  },
+  "gru": {
+    "log_loss": 1.47819,
+    "accuracy": 0.51923,
+    "top3_accuracy": 0.78154,
+    "seeds": [
+      2210,
+      7,
+      1234,
+      99,
+      404
+    ]
+  },
+  "transformer": {
+    "log_loss": 1.52853,
+    "accuracy": 0.48923,
+    "top3_accuracy": 0.75769,
+    "seeds": [
+      2210,
+      7,
+      1234
+    ]
+  },
+  "rotary": {
+    "log_loss": 1.44378,
+    "accuracy": 0.53154,
+    "top3_accuracy": 0.78462,
+    "seeds": [
+      2210,
+      7,
+      1234,
+      99,
+      404
+    ]
+  },
+  "ensemble": {
+    "log_loss": 1.44686,
+    "accuracy": 0.52846,
+    "top3_accuracy": 0.78462,
+    "weights": {
+      "ngram": 0.0,
+      "gbm": 0.0659,
+      "gru": 0.1682,
+      "transformer": 0.0,
+      "rotary": 0.7659
+    },
+    "n_eval": 1300
+  }
+}
