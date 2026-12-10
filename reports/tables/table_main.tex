@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrr}
+\toprule
+Model & Held-out & CV mean & $\pm$ & CV acc. \\
+\midrule
+Smoothed $n$-gram (order 5) & 1.6298 & 1.6318 & 0.0032 & 0.495 \\
+Transformer, learned positions & 1.5171 & 1.5130 & 0.0059 & 0.514 \\
+Gradient-boosted trees & 1.4773 & 1.4890 & 0.0036 & 0.524 \\
+Recurrent network (GRU) & 1.4589 & 1.4580 & 0.0035 & 0.529 \\
+Transformer, rotary positions & 1.4430 & 1.4377 & 0.0033 & 0.535 \\
+Ensemble of all members & -- & 1.4318 & 0.0033 & 0.537 \\
+\bottomrule
+\end{tabular}

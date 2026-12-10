@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Seeds & Mean & $\pm$ & Best single & Pooled \\
+\midrule
+\multicolumn{6}{l}{\itshape sweep configuration} \\
+\quad Recurrent network (GRU) & 5 & 1.4595 & 0.0030 & 1.4556 & -- \\
+\quad Transformer, learned positions & 5 & 1.5156 & 0.0021 & 1.5127 & -- \\
+\addlinespace
+\multicolumn{6}{l}{\itshape submitted configuration} \\
+\quad Recurrent network (GRU) & 5 & 1.4548 & 0.0008 & 1.4537 & 1.4400 \\
+\quad Transformer, learned positions & 3 & 1.5068 & 0.0025 & 1.5040 & 1.4889 \\
+\quad Transformer, rotary positions & 5 & 1.4334 & 0.0013 & 1.4316 & 1.4216 \\
+\bottomrule
+\end{tabular}

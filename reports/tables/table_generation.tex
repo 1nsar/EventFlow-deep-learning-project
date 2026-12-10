@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+Decoding & JS unigram & JS bigram & JS trigram & JS run length & Unique 4-gram & Duplicate & KS gap \\
+\midrule
+ancestral (T=1.0) & 0.0015 & 0.0072 & 0.0604 & 0.0001 & 0.069 & 0.000 & 0.033 \\
+temperature 0.7 & 0.0090 & 0.0343 & 0.0921 & 0.0061 & 0.041 & 0.000 & 0.036 \\
+temperature 1.3 & 0.0093 & 0.0265 & 0.0947 & 0.0050 & 0.091 & 0.000 & 0.032 \\
+top-k = 3 & 0.0297 & 0.0831 & 0.1482 & 0.0109 & 0.012 & 0.000 & 0.030 \\
+greedy & 0.1289 & 0.3350 & 0.4692 & 0.0685 & 0.001 & 0.954 & 0.447 \\
+control: shuffled real & 0.0003 & 0.0988 & 0.2405 & 0.0200 & 0.171 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}

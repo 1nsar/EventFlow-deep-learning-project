@@ -1,0 +1,14 @@
+\begin{tabular}{llr}
+\toprule
+Reference & Information used & Log loss \\
+\midrule
+Uniform & none & 2.6391 \\
+Class prior & class frequencies & 2.1655 \\
+$n$-gram, order 1 & last 1 event, $\alpha = 1000$ & 1.7724 \\
+Provided template$^{\ddagger}$ & current row only & 1.7258 \\
+$n$-gram, order 2 & last 2 events, $\alpha = 100$ & 1.6738 \\
+$n$-gram, order 3 & last 3 events, $\alpha = 100$ & 1.6391 \\
+$n$-gram, order 4 & last 4 events, $\alpha = 100$ & 1.6298 \\
+$n$-gram, order 5$^{\star}$ & last 5 events, $\alpha = 100$ & 1.6298 \\
+\bottomrule
+\end{tabular}

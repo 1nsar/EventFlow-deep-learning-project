@@ -1,0 +1,13 @@
+\begin{tabular}{lrrr}
+\toprule
+Member & Alone & Weight & Cost of removing it \\
+\midrule
+Smoothed $n$-gram & 1.6298 & 0.000 & +0.0000 \\
+Gradient-boosted trees (all rows) & 1.4756 & 0.066 & +0.0001 \\
+GRU, pooled over seeds & 1.4400 & 0.168 & +0.0001 \\
+Transformer (learned), pooled over seeds & 1.4889 & 0.000 & +0.0000 \\
+Transformer (rotary), pooled over seeds & 1.4216 & 0.766 & +0.0162 \\
+\midrule
+\textbf{Weighted blend} & \textbf{1.4212} & \multicolumn{2}{r}{95\% CI [1.4115, 1.4309]} \\
+\bottomrule
+\end{tabular}
