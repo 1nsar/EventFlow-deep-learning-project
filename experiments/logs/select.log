@@ -1,0 +1,7 @@
+  n-gram      order 5, alpha 100.0  (1.6298)
+  boosting    lr 0.03, leaves 63  (1.4849)
+  recurrent   {'d_model': 128, 'dropout': 0.15, 'n_layers': 2}  (1.4557)
+  transformer {'d_model': 192, 'lr': 0.001, 'n_layers': 6}  (1.5040)
+  rotary      {'d_model': 128, 'lr': 0.001, 'n_layers': 4, 'pos_encoding': 'rotary'}  (1.4344)
+
+wrote experiments/selected_config.json

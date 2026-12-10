@@ -1,0 +1,26 @@
+  A7_feat_reference                              log loss 1.4871 (raw 1.4871, T=1.000)  acc 0.523  [147s]
+  A7_feat_reference                              log loss 1.4879 (raw 1.4879, T=1.002)  acc 0.523  [180s]
+  => reference              val 1.4875 (+0.0000)  acc 0.5233 (+0.0000)  calib-half 1.4909
+  A7_feat_plus_pair                              log loss 1.4983 (raw 1.4984, T=1.013)  acc 0.520  [137s]
+  A7_feat_plus_pair                              log loss 1.4974 (raw 1.4975, T=1.011)  acc 0.522  [133s]
+  => plus_pair              val 1.4978 (+0.0103)  acc 0.5212 (-0.0021)  calib-half 1.4986
+  A7_feat_plus_prefix_summary                    log loss 1.4872 (raw 1.4872, T=1.004)  acc 0.524  [159s]
+  A7_feat_plus_prefix_summary                    log loss 1.4882 (raw 1.4882, T=1.004)  acc 0.523  [157s]
+  => plus_prefix_summary    val 1.4877 (+0.0002)  acc 0.5235 (+0.0002)  calib-half 1.4910
+  A7_feat_plus_recurrence                        log loss 1.4867 (raw 1.4867, T=1.002)  acc 0.523  [151s]
+  A7_feat_plus_recurrence                        log loss 1.4880 (raw 1.4880, T=1.007)  acc 0.523  [163s]
+  => plus_recurrence        val 1.4873 (-0.0002)  acc 0.5228 (-0.0005)  calib-half 1.4896
+  A7_feat_plus_local_successors                  log loss 1.4883 (raw 1.4883, T=1.003)  acc 0.523  [167s]
+  A7_feat_plus_local_successors                  log loss 1.4887 (raw 1.4887, T=1.003)  acc 0.523  [163s]
+  => plus_local_successors  val 1.4885 (+0.0010)  acc 0.5226 (-0.0007)  calib-half 1.4907
+  A7_feat_plus_clock                             log loss 1.4880 (raw 1.4880, T=1.003)  acc 0.523  [144s]
+  A7_feat_plus_clock                             log loss 1.4883 (raw 1.4883, T=1.003)  acc 0.523  [141s]
+  => plus_clock             val 1.4881 (+0.0006)  acc 0.5230 (-0.0003)  calib-half 1.4907
+  A7_feat_plus_ngram_stack                       log loss 1.4894 (raw 1.4895, T=1.006)  acc 0.523  [151s]
+  A7_feat_plus_ngram_stack                       log loss 1.4902 (raw 1.4902, T=1.009)  acc 0.523  [156s]
+  => plus_ngram_stack       val 1.4898 (+0.0023)  acc 0.5230 (-0.0004)  calib-half 1.4924
+  A7_feat_plus_all_and_stack                     log loss 1.4993 (raw 1.4994, T=1.014)  acc 0.521  [144s]
+  A7_feat_plus_all_and_stack                     log loss 1.4981 (raw 1.4983, T=1.015)  acc 0.521  [154s]
+  => plus_all_and_stack     val 1.4987 (+0.0112)  acc 0.5211 (-0.0022)  calib-half 1.5015
+
+A gain is only real if it clears 0.0016 (twice the measured spread).

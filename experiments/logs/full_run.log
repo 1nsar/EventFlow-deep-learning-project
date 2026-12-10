@@ -1,0 +1,957 @@
+=== baselines ===
+loaded 1,203,963 rows / 6,500 sequences
+
+[baselines]  122,705 evaluation rows
+  uniform                                        log loss 2.6391
+  class prior                                    log loss 2.1655
+  ngram_order1                                   log loss 1.7724 (raw 1.7729, T=0.979)  acc 0.446  [0s]
+  ngram_order2                                   log loss 1.6738 (raw 1.6739, T=0.989)  acc 0.485  [0s]
+  ngram_order3                                   log loss 1.6391 (raw 1.6391, T=0.998)  acc 0.492  [0s]
+  ngram_order4                                   log loss 1.6298 (raw 1.6299, T=1.008)  acc 0.494  [0s]
+  ngram_order5                                   log loss 1.6298 (raw 1.6299, T=1.018)  acc 0.495  [0s]
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/linear_model/_linear_loss.py:206: RuntimeWarning: divide by zero encountered in matmul
+  raw_prediction = X @ weights.T + intercept  # ndarray, likely C-contiguous
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/linear_model/_linear_loss.py:206: RuntimeWarning: overflow encountered in matmul
+  raw_prediction = X @ weights.T + intercept  # ndarray, likely C-contiguous
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/linear_model/_linear_loss.py:206: RuntimeWarning: invalid value encountered in matmul
+  raw_prediction = X @ weights.T + intercept  # ndarray, likely C-contiguous
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/linear_model/_linear_loss.py:339: RuntimeWarning: divide by zero encountered in matmul
+  grad[:, :n_features] = grad_pointwise.T @ X + l2_reg_strength * weights
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/linear_model/_linear_loss.py:339: RuntimeWarning: overflow encountered in matmul
+  grad[:, :n_features] = grad_pointwise.T @ X + l2_reg_strength * weights
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/linear_model/_linear_loss.py:339: RuntimeWarning: invalid value encountered in matmul
+  grad[:, :n_features] = grad_pointwise.T @ X + l2_reg_strength * weights
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: divide by zero encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: overflow encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: invalid value encountered in matmul
+  ret = a @ b
+  template logistic regression (current row)     log loss 1.7259  [7s]
+=== models ===
+loaded 1,203,963 rows / 6,500 sequences
+
+[models]  fit 4680 / inner 520 / val 1300 sequences
+  gbm_full                                       log loss 1.4773 (raw 1.4773, T=0.994)  acc 0.525  [547s]
+  gbm_full_sample                                log loss 1.4871 (raw 1.4871, T=1.000)  acc 0.523  [133s]
+    epoch   0  train 2.0089  inner 1.6792
+    epoch   1  train 1.6794  inner 1.5732
+    epoch   2  train 1.6083  inner 1.5314
+    epoch   3  train 1.5732  inner 1.5196
+    epoch   4  train 1.5499  inner 1.4873
+    epoch   5  train 1.5336  inner 1.4884
+    epoch   6  train 1.5216  inner 1.4667
+    epoch   7  train 1.5119  inner 1.4610
+    epoch   8  train 1.5046  inner 1.4574
+    epoch   9  train 1.4967  inner 1.4581
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4846  inner 1.4607
+    epoch  12  train 1.4779  inner 1.4647
+    epoch  13  train 1.4712  inner 1.4643
+    epoch  14  train 1.4647  inner 1.4755
+    epoch  15  train 1.4562  inner 1.4702
+  gru                                            log loss 1.4589 (raw 1.4591, T=1.013)  acc 0.528  [174s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0986  inner 1.8454
+    epoch   1  train 1.8498  inner 1.7678
+    epoch   2  train 1.7874  inner 1.7262
+    epoch   3  train 1.7222  inner 1.6550
+    epoch   4  train 1.6702  inner 1.5920
+    epoch   5  train 1.6417  inner 1.5733
+    epoch   6  train 1.6232  inner 1.5596
+    epoch   7  train 1.6088  inner 1.5714
+    epoch   8  train 1.5978  inner 1.5840
+    epoch   9  train 1.5883  inner 1.5429
+    epoch  10  train 1.5775  inner 1.5417
+    epoch  11  train 1.5688  inner 1.5388
+    epoch  12  train 1.5635  inner 1.5197
+    epoch  13  train 1.5553  inner 1.5340
+    epoch  14  train 1.5513  inner 1.5230
+    epoch  15  train 1.5430  inner 1.5307
+    epoch  16  train 1.5390  inner 1.5202
+    epoch  17  train 1.5327  inner 1.5286
+    epoch  18  train 1.5282  inner 1.5200
+    epoch  19  train 1.5221  inner 1.5212
+  transformer                                    log loss 1.5171 (raw 1.5173, T=1.018)  acc 0.514  [176s]
+=== tune ===
+loaded 1,203,963 rows / 6,500 sequences
+
+[tune] gradient boosting
+  tune_gbm_lr0.06_leaves31                       log loss 1.4861 (raw 1.4862, T=0.994)  acc 0.523  [109s]
+  tune_gbm_lr0.06_leaves63                       log loss 1.4871 (raw 1.4871, T=1.000)  acc 0.523  [130s]
+  tune_gbm_lr0.06_leaves127                      log loss 1.4910 (raw 1.4911, T=1.016)  acc 0.523  [183s]
+  tune_gbm_lr0.03_leaves63                       log loss 1.4849 (raw 1.4849, T=0.998)  acc 0.523  [283s]
+  tune_gbm_lr0.12_leaves63                       log loss 1.4945 (raw 1.4946, T=1.014)  acc 0.522  [68s]
+
+[tune] recurrent model
+    epoch   0  train 2.1868  inner 1.7540
+    epoch   1  train 1.7296  inner 1.6081
+    epoch   2  train 1.6415  inner 1.5557
+    epoch   3  train 1.6007  inner 1.5254
+    epoch   4  train 1.5751  inner 1.5029
+    epoch   5  train 1.5566  inner 1.5057
+    epoch   6  train 1.5455  inner 1.4798
+    epoch   7  train 1.5349  inner 1.4761
+    epoch   8  train 1.5288  inner 1.4714
+    epoch   9  train 1.5227  inner 1.4668
+    epoch  10  train 1.5186  inner 1.4650
+    epoch  11  train 1.5138  inner 1.4656
+    epoch  12  train 1.5098  inner 1.4609
+    epoch  13  train 1.5070  inner 1.4561
+    epoch  14  train 1.5034  inner 1.4636
+    epoch  15  train 1.5009  inner 1.4522
+    epoch  16  train 1.4971  inner 1.4580
+    epoch  17  train 1.4960  inner 1.4621
+    epoch  18  train 1.4931  inner 1.4564
+    epoch  19  train 1.4901  inner 1.4567
+    epoch  20  train 1.4877  inner 1.4547
+    epoch  21  train 1.4857  inner 1.4538
+    epoch  22  train 1.4823  inner 1.4528
+  tune_gru_d128_l2_do0.15                        log loss 1.4557 (raw 1.4557, T=0.996)  acc 0.529  [238s]
+    epoch   0  train 2.0089  inner 1.6792
+    epoch   1  train 1.6794  inner 1.5732
+    epoch   2  train 1.6083  inner 1.5314
+    epoch   3  train 1.5732  inner 1.5196
+    epoch   4  train 1.5499  inner 1.4873
+    epoch   5  train 1.5336  inner 1.4884
+    epoch   6  train 1.5216  inner 1.4667
+    epoch   7  train 1.5119  inner 1.4610
+    epoch   8  train 1.5046  inner 1.4574
+    epoch   9  train 1.4967  inner 1.4581
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4846  inner 1.4607
+    epoch  12  train 1.4779  inner 1.4647
+    epoch  13  train 1.4712  inner 1.4643
+    epoch  14  train 1.4647  inner 1.4755
+    epoch  15  train 1.4562  inner 1.4702
+  tune_gru_d256_l2_do0.15                        log loss 1.4589 (raw 1.4591, T=1.013)  acc 0.528  [176s]
+    epoch   0  train 1.9430  inner 1.6484
+    epoch   1  train 1.6563  inner 1.5585
+    epoch   2  train 1.5971  inner 1.5252
+    epoch   3  train 1.5626  inner 1.5075
+    epoch   4  train 1.5431  inner 1.4986
+    epoch   5  train 1.5279  inner 1.4851
+    epoch   6  train 1.5150  inner 1.4632
+    epoch   7  train 1.5058  inner 1.4663
+    epoch   8  train 1.4973  inner 1.4665
+    epoch   9  train 1.4881  inner 1.4659
+    epoch  10  train 1.4799  inner 1.4668
+    epoch  11  train 1.4697  inner 1.4699
+    epoch  12  train 1.4584  inner 1.4772
+    epoch  13  train 1.4479  inner 1.4803
+  tune_gru_d384_l2_do0.2                         log loss 1.4631 (raw 1.4633, T=1.011)  acc 0.526  [159s]
+    epoch   0  train 2.0264  inner 1.6829
+    epoch   1  train 1.6868  inner 1.5776
+    epoch   2  train 1.6139  inner 1.5362
+    epoch   3  train 1.5788  inner 1.5230
+    epoch   4  train 1.5555  inner 1.5063
+    epoch   5  train 1.5399  inner 1.5033
+    epoch   6  train 1.5268  inner 1.4798
+    epoch   7  train 1.5174  inner 1.4672
+    epoch   8  train 1.5097  inner 1.4562
+    epoch   9  train 1.5025  inner 1.4617
+    epoch  10  train 1.4957  inner 1.4696
+    epoch  11  train 1.4900  inner 1.4662
+    epoch  12  train 1.4835  inner 1.4581
+    epoch  13  train 1.4760  inner 1.4646
+    epoch  14  train 1.4691  inner 1.4712
+    epoch  15  train 1.4612  inner 1.4692
+  tune_gru_d256_l3_do0.2                         log loss 1.4572 (raw 1.4575, T=1.018)  acc 0.529  [261s]
+    epoch   0  train 2.0784  inner 1.6915
+    epoch   1  train 1.6864  inner 1.5811
+    epoch   2  train 1.6118  inner 1.5373
+    epoch   3  train 1.5757  inner 1.5155
+    epoch   4  train 1.5534  inner 1.4962
+    epoch   5  train 1.5381  inner 1.4988
+    epoch   6  train 1.5267  inner 1.4720
+    epoch   7  train 1.5175  inner 1.4687
+    epoch   8  train 1.5106  inner 1.4683
+    epoch   9  train 1.5048  inner 1.4664
+    epoch  10  train 1.4998  inner 1.4646
+    epoch  11  train 1.4946  inner 1.4661
+    epoch  12  train 1.4896  inner 1.4592
+    epoch  13  train 1.4853  inner 1.4595
+    epoch  14  train 1.4815  inner 1.4713
+    epoch  15  train 1.4766  inner 1.4635
+    epoch  16  train 1.4719  inner 1.4645
+    epoch  17  train 1.4678  inner 1.4707
+    epoch  18  train 1.4632  inner 1.4667
+    epoch  19  train 1.4587  inner 1.4724
+  tune_gru_d256_l1_do0.1                         log loss 1.4606 (raw 1.4608, T=0.978)  acc 0.527  [111s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+
+[tune] transformer
+    epoch   0  train 2.2749  inner 1.9132
+    epoch   1  train 1.9113  inner 1.8050
+    epoch   2  train 1.8281  inner 1.7619
+    epoch   3  train 1.7840  inner 1.7296
+    epoch   4  train 1.7295  inner 1.6426
+    epoch   5  train 1.6807  inner 1.6009
+    epoch   6  train 1.6544  inner 1.5875
+    epoch   7  train 1.6373  inner 1.5834
+    epoch   8  train 1.6255  inner 1.5563
+    epoch   9  train 1.6138  inner 1.5537
+    epoch  10  train 1.6046  inner 1.5621
+    epoch  11  train 1.5980  inner 1.5426
+    epoch  12  train 1.5928  inner 1.5345
+    epoch  13  train 1.5865  inner 1.5466
+    epoch  14  train 1.5829  inner 1.5280
+    epoch  15  train 1.5770  inner 1.5298
+    epoch  16  train 1.5736  inner 1.5229
+    epoch  17  train 1.5697  inner 1.5235
+    epoch  18  train 1.5672  inner 1.5235
+    epoch  19  train 1.5636  inner 1.5198
+    epoch  20  train 1.5596  inner 1.5209
+    epoch  21  train 1.5568  inner 1.5176
+    epoch  22  train 1.5543  inner 1.5135
+    epoch  23  train 1.5517  inner 1.5160
+    epoch  24  train 1.5485  inner 1.5136
+    epoch  25  train 1.5465  inner 1.5106
+    epoch  26  train 1.5436  inner 1.5127
+    epoch  27  train 1.5404  inner 1.5116
+    epoch  28  train 1.5382  inner 1.5096
+    epoch  29  train 1.5366  inner 1.5161
+    epoch  30  train 1.5336  inner 1.5109
+    epoch  31  train 1.5317  inner 1.5103
+    epoch  32  train 1.5284  inner 1.5133
+    epoch  33  train 1.5266  inner 1.5112
+    epoch  34  train 1.5235  inner 1.5130
+    epoch  35  train 1.5222  inner 1.5101
+  tune_trf_d128_l4_lr0.001                       log loss 1.5093 (raw 1.5105, T=1.040)  acc 0.515  [179s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0986  inner 1.8454
+    epoch   1  train 1.8498  inner 1.7678
+    epoch   2  train 1.7874  inner 1.7262
+    epoch   3  train 1.7222  inner 1.6550
+    epoch   4  train 1.6702  inner 1.5920
+    epoch   5  train 1.6417  inner 1.5733
+    epoch   6  train 1.6232  inner 1.5596
+    epoch   7  train 1.6088  inner 1.5714
+    epoch   8  train 1.5978  inner 1.5840
+    epoch   9  train 1.5883  inner 1.5429
+    epoch  10  train 1.5775  inner 1.5417
+    epoch  11  train 1.5688  inner 1.5388
+    epoch  12  train 1.5635  inner 1.5197
+    epoch  13  train 1.5553  inner 1.5340
+    epoch  14  train 1.5513  inner 1.5230
+    epoch  15  train 1.5430  inner 1.5307
+    epoch  16  train 1.5390  inner 1.5202
+    epoch  17  train 1.5327  inner 1.5286
+    epoch  18  train 1.5282  inner 1.5200
+    epoch  19  train 1.5221  inner 1.5212
+  tune_trf_d192_l4_lr0.0012                      log loss 1.5171 (raw 1.5173, T=1.018)  acc 0.514  [172s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0855  inner 1.8241
+    epoch   1  train 1.8362  inner 1.7600
+    epoch   2  train 1.7785  inner 1.7124
+    epoch   3  train 1.7076  inner 1.6251
+    epoch   4  train 1.6584  inner 1.5912
+    epoch   5  train 1.6301  inner 1.5855
+    epoch   6  train 1.6120  inner 1.5513
+    epoch   7  train 1.5983  inner 1.5727
+    epoch   8  train 1.5856  inner 1.5807
+    epoch   9  train 1.5759  inner 1.5351
+    epoch  10  train 1.5644  inner 1.5388
+    epoch  11  train 1.5570  inner 1.5201
+    epoch  12  train 1.5486  inner 1.5163
+    epoch  13  train 1.5402  inner 1.5189
+    epoch  14  train 1.5354  inner 1.5216
+    epoch  15  train 1.5259  inner 1.5293
+    epoch  16  train 1.5203  inner 1.5210
+    epoch  17  train 1.5121  inner 1.5389
+    epoch  18  train 1.5054  inner 1.5249
+    epoch  19  train 1.4975  inner 1.5381
+  tune_trf_d256_l4_lr0.001                       log loss 1.5196 (raw 1.5209, T=1.044)  acc 0.513  [208s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0914  inner 1.8418
+    epoch   1  train 1.8471  inner 1.7660
+    epoch   2  train 1.7830  inner 1.7116
+    epoch   3  train 1.7122  inner 1.6243
+    epoch   4  train 1.6604  inner 1.5993
+    epoch   5  train 1.6329  inner 1.5670
+    epoch   6  train 1.6155  inner 1.5527
+    epoch   7  train 1.6000  inner 1.5508
+    epoch   8  train 1.5883  inner 1.5342
+    epoch   9  train 1.5786  inner 1.5264
+    epoch  10  train 1.5694  inner 1.5548
+    epoch  11  train 1.5625  inner 1.5216
+    epoch  12  train 1.5556  inner 1.5112
+    epoch  13  train 1.5493  inner 1.5330
+    epoch  14  train 1.5446  inner 1.5283
+    epoch  15  train 1.5369  inner 1.5178
+    epoch  16  train 1.5327  inner 1.5076
+    epoch  17  train 1.5261  inner 1.5209
+    epoch  18  train 1.5225  inner 1.5155
+    epoch  19  train 1.5153  inner 1.5233
+    epoch  20  train 1.5095  inner 1.5165
+    epoch  21  train 1.5046  inner 1.5228
+    epoch  22  train 1.4992  inner 1.5145
+    epoch  23  train 1.4915  inner 1.5253
+  tune_trf_d192_l6_lr0.001                       log loss 1.5040 (raw 1.5063, T=1.053)  acc 0.516  [274s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.1470  inner 1.8579
+    epoch   1  train 1.8613  inner 1.7777
+    epoch   2  train 1.7995  inner 1.7450
+    epoch   3  train 1.7463  inner 1.6928
+    epoch   4  train 1.6973  inner 1.6383
+    epoch   5  train 1.6631  inner 1.6040
+    epoch   6  train 1.6436  inner 1.5895
+    epoch   7  train 1.6250  inner 1.5920
+    epoch   8  train 1.6131  inner 1.5634
+    epoch   9  train 1.6006  inner 1.5624
+    epoch  10  train 1.5915  inner 1.5726
+    epoch  11  train 1.5843  inner 1.5461
+    epoch  12  train 1.5760  inner 1.5429
+    epoch  13  train 1.5692  inner 1.5415
+    epoch  14  train 1.5628  inner 1.5360
+    epoch  15  train 1.5563  inner 1.5329
+    epoch  16  train 1.5522  inner 1.5281
+    epoch  17  train 1.5461  inner 1.5381
+    epoch  18  train 1.5429  inner 1.5289
+    epoch  19  train 1.5368  inner 1.5270
+    epoch  20  train 1.5313  inner 1.5240
+    epoch  21  train 1.5271  inner 1.5294
+    epoch  22  train 1.5230  inner 1.5269
+    epoch  23  train 1.5189  inner 1.5293
+    epoch  24  train 1.5138  inner 1.5298
+    epoch  25  train 1.5102  inner 1.5343
+    epoch  26  train 1.5055  inner 1.5299
+    epoch  27  train 1.5012  inner 1.5399
+  tune_trf_d192_l2_lr0.0015                      log loss 1.5169 (raw 1.5200, T=1.072)  acc 0.514  [110s]
+=== select ===
+  n-gram      order 5, alpha 100.0  (1.6298)
+  boosting    lr 0.03, leaves 63  (1.4849)
+  recurrent   {'d_model': 128, 'dropout': 0.15, 'n_layers': 2}  (1.4557)
+  transformer {'d_model': 192, 'lr': 0.001, 'n_layers': 6}  (1.5040)
+
+wrote experiments/selected_config.json
+=== ablations ===
+loaded 1,203,963 rows / 6,500 sequences
+
+[A1] context length -- tabular model
+  A1_gbm_lags4                                   log loss 1.4896 (raw 1.4896, T=0.998)  acc 0.523  [131s]
+  A1_gbm_lags8                                   log loss 1.4885 (raw 1.4885, T=0.998)  acc 0.523  [124s]
+  A1_gbm_full                                    log loss 1.4871 (raw 1.4871, T=1.000)  acc 0.523  [130s]
+  A1_gbm_lags32                                  log loss 1.4811 (raw 1.4812, T=1.004)  acc 0.525  [153s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+
+[A1] context length -- attention window for the transformer
+    epoch   0  train 2.0555  inner 1.7564
+    epoch   1  train 1.7788  inner 1.6737
+    epoch   2  train 1.7257  inner 1.6426
+    epoch   3  train 1.7008  inner 1.6278
+    epoch   4  train 1.6849  inner 1.6171
+    epoch   5  train 1.6744  inner 1.6155
+    epoch   6  train 1.6672  inner 1.6097
+    epoch   7  train 1.6602  inner 1.6094
+    epoch   8  train 1.6564  inner 1.6015
+    epoch   9  train 1.6513  inner 1.6041
+    epoch  10  train 1.6481  inner 1.6041
+    epoch  11  train 1.6452  inner 1.5996
+    epoch  12  train 1.6422  inner 1.6008
+    epoch  13  train 1.6401  inner 1.6001
+    epoch  14  train 1.6374  inner 1.6056
+    epoch  15  train 1.6344  inner 1.6019
+    epoch  16  train 1.6329  inner 1.6028
+    epoch  17  train 1.6300  inner 1.6037
+    epoch  18  train 1.6281  inner 1.6015
+  A1_trf_ctx2                                    log loss 1.6008 (raw 1.6008, T=1.005)  acc 0.498  [126s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0299  inner 1.7340
+    epoch   1  train 1.7462  inner 1.6350
+    epoch   2  train 1.6824  inner 1.6015
+    epoch   3  train 1.6516  inner 1.5814
+    epoch   4  train 1.6274  inner 1.5597
+    epoch   5  train 1.6087  inner 1.5506
+    epoch   6  train 1.5930  inner 1.5387
+    epoch   7  train 1.5801  inner 1.5325
+    epoch   8  train 1.5701  inner 1.5146
+    epoch   9  train 1.5604  inner 1.5228
+    epoch  10  train 1.5537  inner 1.5092
+    epoch  11  train 1.5470  inner 1.5105
+    epoch  12  train 1.5410  inner 1.5081
+    epoch  13  train 1.5353  inner 1.5130
+    epoch  14  train 1.5312  inner 1.5054
+    epoch  15  train 1.5244  inner 1.5050
+    epoch  16  train 1.5195  inner 1.5030
+    epoch  17  train 1.5146  inner 1.5102
+    epoch  18  train 1.5102  inner 1.5039
+    epoch  19  train 1.5042  inner 1.5067
+    epoch  20  train 1.5000  inner 1.5070
+    epoch  21  train 1.4937  inner 1.5219
+    epoch  22  train 1.4885  inner 1.5129
+    epoch  23  train 1.4821  inner 1.5205
+  A1_trf_ctx8                                    log loss 1.5022 (raw 1.5029, T=1.033)  acc 0.516  [195s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0824  inner 1.8085
+    epoch   1  train 1.8155  inner 1.7134
+    epoch   2  train 1.7419  inner 1.6534
+    epoch   3  train 1.6869  inner 1.6121
+    epoch   4  train 1.6493  inner 1.5778
+    epoch   5  train 1.6200  inner 1.5673
+    epoch   6  train 1.5984  inner 1.5456
+    epoch   7  train 1.5824  inner 1.5383
+    epoch   8  train 1.5692  inner 1.5190
+    epoch   9  train 1.5584  inner 1.5157
+    epoch  10  train 1.5503  inner 1.5166
+    epoch  11  train 1.5429  inner 1.5087
+    epoch  12  train 1.5353  inner 1.4998
+    epoch  13  train 1.5284  inner 1.5017
+    epoch  14  train 1.5231  inner 1.5045
+    epoch  15  train 1.5167  inner 1.5072
+    epoch  16  train 1.5122  inner 1.4976
+    epoch  17  train 1.5048  inner 1.5065
+    epoch  18  train 1.5011  inner 1.4996
+    epoch  19  train 1.4939  inner 1.5039
+    epoch  20  train 1.4877  inner 1.5069
+    epoch  21  train 1.4821  inner 1.5208
+    epoch  22  train 1.4746  inner 1.5108
+    epoch  23  train 1.4685  inner 1.5152
+  A1_trf_ctx32                                   log loss 1.4964 (raw 1.4979, T=1.047)  acc 0.516  [187s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0986  inner 1.8454
+    epoch   1  train 1.8498  inner 1.7678
+    epoch   2  train 1.7874  inner 1.7262
+    epoch   3  train 1.7222  inner 1.6550
+    epoch   4  train 1.6702  inner 1.5920
+    epoch   5  train 1.6417  inner 1.5733
+    epoch   6  train 1.6232  inner 1.5596
+    epoch   7  train 1.6088  inner 1.5714
+    epoch   8  train 1.5978  inner 1.5840
+    epoch   9  train 1.5883  inner 1.5429
+    epoch  10  train 1.5775  inner 1.5417
+    epoch  11  train 1.5688  inner 1.5388
+    epoch  12  train 1.5635  inner 1.5197
+    epoch  13  train 1.5553  inner 1.5340
+    epoch  14  train 1.5513  inner 1.5230
+    epoch  15  train 1.5430  inner 1.5307
+    epoch  16  train 1.5390  inner 1.5202
+    epoch  17  train 1.5327  inner 1.5286
+    epoch  18  train 1.5282  inner 1.5200
+    epoch  19  train 1.5221  inner 1.5212
+  A1_trf_ctxNone                                 log loss 1.5171 (raw 1.5173, T=1.018)  acc 0.514  [165s]
+
+[A2-A5, A8, A9] feature groups -- tabular model
+  A_feat_full                                    log loss 1.4871 (raw 1.4871, T=1.000)  acc 0.523  [133s]
+  A_feat_no_aggregate                            log loss 1.5468 (raw 1.5468, T=1.004)  acc 0.508  [110s]
+  A_feat_no_time                                 log loss 1.4896 (raw 1.4896, T=1.004)  acc 0.523  [149s]
+  A_feat_no_severity                             log loss 1.4880 (raw 1.4880, T=1.001)  acc 0.523  [131s]
+  A_feat_events_only                             log loss 1.5558 (raw 1.5558, T=0.998)  acc 0.507  [98s]
+  A_feat_with_sensors                            log loss 1.4804 (raw 1.4804, T=1.002)  acc 0.526  [156s]
+  A_feat_with_decoys                             log loss 1.4800 (raw 1.4800, T=1.003)  acc 0.526  [180s]
+
+[A2/A5] inputs to the recurrent model
+    epoch   0  train 2.0089  inner 1.6792
+    epoch   1  train 1.6794  inner 1.5732
+    epoch   2  train 1.6083  inner 1.5314
+    epoch   3  train 1.5732  inner 1.5196
+    epoch   4  train 1.5499  inner 1.4873
+    epoch   5  train 1.5336  inner 1.4884
+    epoch   6  train 1.5216  inner 1.4667
+    epoch   7  train 1.5119  inner 1.4610
+    epoch   8  train 1.5046  inner 1.4574
+    epoch   9  train 1.4967  inner 1.4581
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4846  inner 1.4607
+    epoch  12  train 1.4779  inner 1.4647
+    epoch  13  train 1.4712  inner 1.4643
+    epoch  14  train 1.4647  inner 1.4755
+    epoch  15  train 1.4562  inner 1.4702
+  A_gru_inputs_events+time+severity              log loss 1.4589 (raw 1.4591, T=1.013)  acc 0.528  [172s]
+    epoch   0  train 2.0203  inner 1.6766
+    epoch   1  train 1.6773  inner 1.5728
+    epoch   2  train 1.6091  inner 1.5328
+    epoch   3  train 1.5735  inner 1.5207
+    epoch   4  train 1.5505  inner 1.5017
+    epoch   5  train 1.5346  inner 1.4896
+    epoch   6  train 1.5224  inner 1.4743
+    epoch   7  train 1.5144  inner 1.4650
+    epoch   8  train 1.5067  inner 1.4582
+    epoch   9  train 1.5000  inner 1.4694
+    epoch  10  train 1.4944  inner 1.4607
+    epoch  11  train 1.4882  inner 1.4573
+    epoch  12  train 1.4819  inner 1.4617
+    epoch  13  train 1.4757  inner 1.4596
+    epoch  14  train 1.4692  inner 1.4670
+    epoch  15  train 1.4627  inner 1.4676
+    epoch  16  train 1.4543  inner 1.4673
+    epoch  17  train 1.4468  inner 1.4758
+    epoch  18  train 1.4399  inner 1.4791
+  A_gru_inputs_events+time                       log loss 1.4585 (raw 1.4591, T=1.022)  acc 0.528  [213s]
+    epoch   0  train 2.0220  inner 1.6790
+    epoch   1  train 1.6794  inner 1.5765
+    epoch   2  train 1.6139  inner 1.5380
+    epoch   3  train 1.5816  inner 1.5277
+    epoch   4  train 1.5616  inner 1.5024
+    epoch   5  train 1.5480  inner 1.4995
+    epoch   6  train 1.5385  inner 1.4812
+    epoch   7  train 1.5303  inner 1.4779
+    epoch   8  train 1.5243  inner 1.4751
+    epoch   9  train 1.5190  inner 1.4734
+    epoch  10  train 1.5140  inner 1.4741
+    epoch  11  train 1.5102  inner 1.4758
+    epoch  12  train 1.5058  inner 1.4803
+    epoch  13  train 1.5014  inner 1.4724
+    epoch  14  train 1.4970  inner 1.4810
+    epoch  15  train 1.4913  inner 1.4751
+    epoch  16  train 1.4863  inner 1.4739
+    epoch  17  train 1.4808  inner 1.4812
+    epoch  18  train 1.4763  inner 1.4829
+    epoch  19  train 1.4688  inner 1.4848
+    epoch  20  train 1.4629  inner 1.4875
+  A_gru_inputs_events+severity                   log loss 1.4726 (raw 1.4730, T=1.021)  acc 0.525  [228s]
+    epoch   0  train 2.0281  inner 1.6791
+    epoch   1  train 1.6808  inner 1.5782
+    epoch   2  train 1.6150  inner 1.5370
+    epoch   3  train 1.5820  inner 1.5284
+    epoch   4  train 1.5615  inner 1.5007
+    epoch   5  train 1.5477  inner 1.4990
+    epoch   6  train 1.5383  inner 1.4924
+    epoch   7  train 1.5309  inner 1.4778
+    epoch   8  train 1.5251  inner 1.4755
+    epoch   9  train 1.5206  inner 1.4740
+    epoch  10  train 1.5159  inner 1.4761
+    epoch  11  train 1.5117  inner 1.4772
+    epoch  12  train 1.5072  inner 1.4740
+    epoch  13  train 1.5032  inner 1.4709
+    epoch  14  train 1.4985  inner 1.4787
+    epoch  15  train 1.4938  inner 1.4779
+    epoch  16  train 1.4888  inner 1.4818
+    epoch  17  train 1.4833  inner 1.4801
+    epoch  18  train 1.4782  inner 1.4822
+    epoch  19  train 1.4715  inner 1.4805
+    epoch  20  train 1.4653  inner 1.4848
+  A_gru_inputs_events_only                       log loss 1.4726 (raw 1.4731, T=1.022)  acc 0.524  [228s]
+
+[A6] architecture at a matched parameter budget
+    epoch   0  train 2.0089  inner 1.6792
+    epoch   1  train 1.6794  inner 1.5732
+    epoch   2  train 1.6083  inner 1.5314
+    epoch   3  train 1.5732  inner 1.5196
+    epoch   4  train 1.5499  inner 1.4873
+    epoch   5  train 1.5336  inner 1.4884
+    epoch   6  train 1.5216  inner 1.4667
+    epoch   7  train 1.5119  inner 1.4610
+    epoch   8  train 1.5046  inner 1.4574
+    epoch   9  train 1.4967  inner 1.4581
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4846  inner 1.4607
+    epoch  12  train 1.4779  inner 1.4647
+    epoch  13  train 1.4712  inner 1.4643
+    epoch  14  train 1.4647  inner 1.4755
+    epoch  15  train 1.4562  inner 1.4702
+  A6_arch_gru                                    log loss 1.4589 (raw 1.4591, T=1.013)  acc 0.528  [185s]
+    epoch   0  train 1.9839  inner 2.0963
+    epoch   1  train 1.6613  inner 1.9733
+    epoch   2  train 1.5994  inner 1.8428
+    epoch   3  train 1.5682  inner 1.7351
+    epoch   4  train 1.5466  inner 1.6727
+    epoch   5  train 1.5326  inner 1.6642
+    epoch   6  train 1.5222  inner 1.6146
+    epoch   7  train 1.5147  inner 1.6388
+    epoch   8  train 1.5082  inner 1.6343
+    epoch   9  train 1.5013  inner 1.6100
+    epoch  10  train 1.4955  inner 1.6316
+    epoch  11  train 1.4897  inner 1.6284
+    epoch  12  train 1.4847  inner 1.6206
+    epoch  13  train 1.4789  inner 1.6525
+    epoch  14  train 1.4727  inner 1.6553
+    epoch  15  train 1.4675  inner 1.6565
+    epoch  16  train 1.4620  inner 1.6738
+  A6_arch_lstm                                   log loss 1.6116 (raw 1.6132, T=0.947)  acc 0.475  [41s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0986  inner 1.8454
+    epoch   1  train 1.8498  inner 1.7678
+    epoch   2  train 1.7874  inner 1.7262
+    epoch   3  train 1.7222  inner 1.6550
+    epoch   4  train 1.6702  inner 1.5920
+    epoch   5  train 1.6417  inner 1.5733
+    epoch   6  train 1.6232  inner 1.5596
+    epoch   7  train 1.6088  inner 1.5714
+    epoch   8  train 1.5978  inner 1.5840
+    epoch   9  train 1.5883  inner 1.5429
+    epoch  10  train 1.5775  inner 1.5417
+    epoch  11  train 1.5688  inner 1.5388
+    epoch  12  train 1.5635  inner 1.5197
+    epoch  13  train 1.5553  inner 1.5340
+    epoch  14  train 1.5513  inner 1.5230
+    epoch  15  train 1.5430  inner 1.5307
+    epoch  16  train 1.5390  inner 1.5202
+    epoch  17  train 1.5327  inner 1.5286
+    epoch  18  train 1.5282  inner 1.5200
+    epoch  19  train 1.5221  inner 1.5212
+  A6_arch_transformer                            log loss 1.5171 (raw 1.5173, T=1.018)  acc 0.514  [152s]
+
+[A10] weighting the loss towards the evaluated positions
+    epoch   0  train 2.0089  inner 1.6792
+    epoch   1  train 1.6794  inner 1.5732
+    epoch   2  train 1.6083  inner 1.5314
+    epoch   3  train 1.5732  inner 1.5196
+    epoch   4  train 1.5499  inner 1.4873
+    epoch   5  train 1.5336  inner 1.4884
+    epoch   6  train 1.5216  inner 1.4667
+    epoch   7  train 1.5119  inner 1.4610
+    epoch   8  train 1.5046  inner 1.4574
+    epoch   9  train 1.4967  inner 1.4581
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4846  inner 1.4607
+    epoch  12  train 1.4779  inner 1.4647
+    epoch  13  train 1.4712  inner 1.4643
+    epoch  14  train 1.4647  inner 1.4755
+    epoch  15  train 1.4562  inner 1.4702
+  A10_gru_lossmin0                               log loss 1.4589 (raw 1.4591, T=1.013)  acc 0.528  [177s]
+    epoch   0  train 1.9670  inner 1.6837
+    epoch   1  train 1.6350  inner 1.5773
+    epoch   2  train 1.5687  inner 1.5343
+    epoch   3  train 1.5362  inner 1.5175
+    epoch   4  train 1.5140  inner 1.4871
+    epoch   5  train 1.4972  inner 1.4853
+    epoch   6  train 1.4855  inner 1.4733
+    epoch   7  train 1.4747  inner 1.4630
+    epoch   8  train 1.4662  inner 1.4605
+    epoch   9  train 1.4581  inner 1.4639
+    epoch  10  train 1.4512  inner 1.4707
+    epoch  11  train 1.4414  inner 1.4724
+    epoch  12  train 1.4350  inner 1.4732
+    epoch  13  train 1.4263  inner 1.4712
+    epoch  14  train 1.4161  inner 1.4877
+    epoch  15  train 1.4064  inner 1.4884
+  A10_gru_lossmin45                              log loss 1.4621 (raw 1.4621, T=0.990)  acc 0.527  [175s]
+    epoch   0  train 1.9640  inner 1.6845
+    epoch   1  train 1.6297  inner 1.5796
+    epoch   2  train 1.5650  inner 1.5373
+    epoch   3  train 1.5327  inner 1.5198
+    epoch   4  train 1.5116  inner 1.5045
+    epoch   5  train 1.4975  inner 1.4960
+    epoch   6  train 1.4838  inner 1.4796
+    epoch   7  train 1.4712  inner 1.4777
+    epoch   8  train 1.4621  inner 1.4736
+    epoch   9  train 1.4513  inner 1.4806
+    epoch  10  train 1.4456  inner 1.4840
+    epoch  11  train 1.4316  inner 1.4757
+    epoch  12  train 1.4202  inner 1.4952
+    epoch  13  train 1.4068  inner 1.4879
+    epoch  14  train 1.3935  inner 1.5214
+    epoch  15  train 1.3796  inner 1.5212
+  A10_gru_lossmin90                              log loss 1.4749 (raw 1.4773, T=1.059)  acc 0.522  [172s]
+=== seeds ===
+loaded 1,203,963 rows / 6,500 sequences
+    epoch   0  train 2.0089  inner 1.6792
+    epoch   1  train 1.6794  inner 1.5732
+    epoch   2  train 1.6083  inner 1.5314
+    epoch   3  train 1.5732  inner 1.5196
+    epoch   4  train 1.5499  inner 1.4873
+    epoch   5  train 1.5336  inner 1.4884
+    epoch   6  train 1.5216  inner 1.4667
+    epoch   7  train 1.5119  inner 1.4610
+    epoch   8  train 1.5046  inner 1.4574
+    epoch   9  train 1.4967  inner 1.4581
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4846  inner 1.4607
+    epoch  12  train 1.4779  inner 1.4647
+    epoch  13  train 1.4712  inner 1.4643
+    epoch  14  train 1.4647  inner 1.4755
+    epoch  15  train 1.4562  inner 1.4702
+  seed_gru                                       log loss 1.4589 (raw 1.4591, T=1.013)  acc 0.528  [164s]
+    epoch   0  train 2.0166  inner 1.6820
+    epoch   1  train 1.6797  inner 1.5779
+    epoch   2  train 1.6116  inner 1.5387
+    epoch   3  train 1.5740  inner 1.5198
+    epoch   4  train 1.5503  inner 1.5022
+    epoch   5  train 1.5350  inner 1.4983
+    epoch   6  train 1.5220  inner 1.4798
+    epoch   7  train 1.5120  inner 1.4772
+    epoch   8  train 1.5045  inner 1.4862
+    epoch   9  train 1.4999  inner 1.4740
+    epoch  10  train 1.4921  inner 1.4741
+    epoch  11  train 1.4860  inner 1.4768
+    epoch  12  train 1.4804  inner 1.4764
+    epoch  13  train 1.4742  inner 1.4818
+    epoch  14  train 1.4672  inner 1.4790
+    epoch  15  train 1.4597  inner 1.4872
+    epoch  16  train 1.4533  inner 1.4942
+  seed_gru                                       log loss 1.4639 (raw 1.4643, T=1.022)  acc 0.526  [175s]
+    epoch   0  train 2.0242  inner 1.6728
+    epoch   1  train 1.6782  inner 1.5775
+    epoch   2  train 1.6079  inner 1.5388
+    epoch   3  train 1.5704  inner 1.5165
+    epoch   4  train 1.5476  inner 1.4961
+    epoch   5  train 1.5323  inner 1.4869
+    epoch   6  train 1.5211  inner 1.4781
+    epoch   7  train 1.5109  inner 1.4812
+    epoch   8  train 1.5047  inner 1.4796
+    epoch   9  train 1.4979  inner 1.4718
+    epoch  10  train 1.4914  inner 1.4697
+    epoch  11  train 1.4857  inner 1.4725
+    epoch  12  train 1.4794  inner 1.4774
+    epoch  13  train 1.4732  inner 1.4735
+    epoch  14  train 1.4664  inner 1.4728
+    epoch  15  train 1.4585  inner 1.4819
+    epoch  16  train 1.4508  inner 1.4837
+    epoch  17  train 1.4438  inner 1.4888
+  seed_gru                                       log loss 1.4604 (raw 1.4603, T=0.999)  acc 0.527  [187s]
+    epoch   0  train 2.0344  inner 1.6792
+    epoch   1  train 1.6775  inner 1.5771
+    epoch   2  train 1.6068  inner 1.5417
+    epoch   3  train 1.5700  inner 1.5080
+    epoch   4  train 1.5475  inner 1.5004
+    epoch   5  train 1.5318  inner 1.4856
+    epoch   6  train 1.5206  inner 1.4845
+    epoch   7  train 1.5124  inner 1.4671
+    epoch   8  train 1.5042  inner 1.4932
+    epoch   9  train 1.4994  inner 1.4713
+    epoch  10  train 1.4919  inner 1.4624
+    epoch  11  train 1.4852  inner 1.4699
+    epoch  12  train 1.4793  inner 1.4701
+    epoch  13  train 1.4722  inner 1.4717
+    epoch  14  train 1.4663  inner 1.4719
+    epoch  15  train 1.4590  inner 1.4787
+    epoch  16  train 1.4511  inner 1.4788
+    epoch  17  train 1.4429  inner 1.4860
+  seed_gru                                       log loss 1.4556 (raw 1.4556, T=1.004)  acc 0.530  [186s]
+    epoch   0  train 2.0009  inner 1.6733
+    epoch   1  train 1.6761  inner 1.5776
+    epoch   2  train 1.6091  inner 1.5338
+    epoch   3  train 1.5718  inner 1.5153
+    epoch   4  train 1.5489  inner 1.5099
+    epoch   5  train 1.5322  inner 1.4793
+    epoch   6  train 1.5218  inner 1.4706
+    epoch   7  train 1.5109  inner 1.4667
+    epoch   8  train 1.5048  inner 1.4788
+    epoch   9  train 1.4984  inner 1.4659
+    epoch  10  train 1.4912  inner 1.4643
+    epoch  11  train 1.4856  inner 1.4585
+    epoch  12  train 1.4792  inner 1.4571
+    epoch  13  train 1.4728  inner 1.4616
+    epoch  14  train 1.4660  inner 1.4645
+    epoch  15  train 1.4597  inner 1.4684
+    epoch  16  train 1.4513  inner 1.4718
+    epoch  17  train 1.4443  inner 1.4746
+    epoch  18  train 1.4366  inner 1.4838
+    epoch  19  train 1.4273  inner 1.4937
+  seed_gru                                       log loss 1.4589 (raw 1.4590, T=1.008)  acc 0.528  [208s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+  gru: 1.4595 +/- 0.0027 over 5 seeds
+  gru: 5-seed ensemble 1.4413
+    epoch   0  train 2.0986  inner 1.8454
+    epoch   1  train 1.8498  inner 1.7678
+    epoch   2  train 1.7874  inner 1.7262
+    epoch   3  train 1.7222  inner 1.6550
+    epoch   4  train 1.6702  inner 1.5920
+    epoch   5  train 1.6417  inner 1.5733
+    epoch   6  train 1.6232  inner 1.5596
+    epoch   7  train 1.6088  inner 1.5714
+    epoch   8  train 1.5978  inner 1.5840
+    epoch   9  train 1.5883  inner 1.5429
+    epoch  10  train 1.5775  inner 1.5417
+    epoch  11  train 1.5688  inner 1.5388
+    epoch  12  train 1.5635  inner 1.5197
+    epoch  13  train 1.5553  inner 1.5340
+    epoch  14  train 1.5513  inner 1.5230
+    epoch  15  train 1.5430  inner 1.5307
+    epoch  16  train 1.5390  inner 1.5202
+    epoch  17  train 1.5327  inner 1.5286
+    epoch  18  train 1.5282  inner 1.5200
+    epoch  19  train 1.5221  inner 1.5212
+  seed_transformer                               log loss 1.5171 (raw 1.5173, T=1.018)  acc 0.514  [151s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0940  inner 1.8326
+    epoch   1  train 1.8488  inner 1.7658
+    epoch   2  train 1.7882  inner 1.7260
+    epoch   3  train 1.7193  inner 1.6663
+    epoch   4  train 1.6667  inner 1.6066
+    epoch   5  train 1.6394  inner 1.5933
+    epoch   6  train 1.6196  inner 1.5677
+    epoch   7  train 1.6047  inner 1.5542
+    epoch   8  train 1.5967  inner 1.5627
+    epoch   9  train 1.5837  inner 1.5337
+    epoch  10  train 1.5745  inner 1.5455
+    epoch  11  train 1.5684  inner 1.5375
+    epoch  12  train 1.5604  inner 1.5366
+    epoch  13  train 1.5554  inner 1.5319
+    epoch  14  train 1.5500  inner 1.5395
+    epoch  15  train 1.5455  inner 1.5286
+    epoch  16  train 1.5387  inner 1.5388
+    epoch  17  train 1.5348  inner 1.5249
+    epoch  18  train 1.5298  inner 1.5293
+    epoch  19  train 1.5237  inner 1.5349
+    epoch  20  train 1.5178  inner 1.5280
+    epoch  21  train 1.5118  inner 1.5263
+    epoch  22  train 1.5064  inner 1.5370
+    epoch  23  train 1.5014  inner 1.5313
+    epoch  24  train 1.4948  inner 1.5551
+  seed_transformer                               log loss 1.5157 (raw 1.5175, T=1.048)  acc 0.513  [212s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.1179  inner 1.8390
+    epoch   1  train 1.8477  inner 1.7681
+    epoch   2  train 1.7904  inner 1.7279
+    epoch   3  train 1.7250  inner 1.6294
+    epoch   4  train 1.6667  inner 1.5933
+    epoch   5  train 1.6407  inner 1.5744
+    epoch   6  train 1.6232  inner 1.5660
+    epoch   7  train 1.6071  inner 1.5619
+    epoch   8  train 1.5966  inner 1.5497
+    epoch   9  train 1.5856  inner 1.5435
+    epoch  10  train 1.5778  inner 1.5491
+    epoch  11  train 1.5701  inner 1.5397
+    epoch  12  train 1.5632  inner 1.5352
+    epoch  13  train 1.5573  inner 1.5404
+    epoch  14  train 1.5521  inner 1.5362
+    epoch  15  train 1.5461  inner 1.5309
+    epoch  16  train 1.5400  inner 1.5293
+    epoch  17  train 1.5353  inner 1.5280
+    epoch  18  train 1.5298  inner 1.5359
+    epoch  19  train 1.5245  inner 1.5283
+    epoch  20  train 1.5188  inner 1.5282
+    epoch  21  train 1.5133  inner 1.5337
+    epoch  22  train 1.5076  inner 1.5333
+    epoch  23  train 1.5012  inner 1.5293
+    epoch  24  train 1.4971  inner 1.5360
+  seed_transformer                               log loss 1.5179 (raw 1.5240, T=1.088)  acc 0.512  [196s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.1225  inner 1.8480
+    epoch   1  train 1.8477  inner 1.7720
+    epoch   2  train 1.7885  inner 1.7319
+    epoch   3  train 1.7233  inner 1.6439
+    epoch   4  train 1.6658  inner 1.5942
+    epoch   5  train 1.6371  inner 1.5900
+    epoch   6  train 1.6186  inner 1.5624
+    epoch   7  train 1.6062  inner 1.5933
+    epoch   8  train 1.5960  inner 1.5689
+    epoch   9  train 1.5844  inner 1.5570
+    epoch  10  train 1.5763  inner 1.5405
+    epoch  11  train 1.5679  inner 1.5492
+    epoch  12  train 1.5623  inner 1.5389
+    epoch  13  train 1.5558  inner 1.5316
+    epoch  14  train 1.5500  inner 1.5278
+    epoch  15  train 1.5445  inner 1.5262
+    epoch  16  train 1.5385  inner 1.5341
+    epoch  17  train 1.5355  inner 1.5248
+    epoch  18  train 1.5283  inner 1.5252
+    epoch  19  train 1.5234  inner 1.5338
+    epoch  20  train 1.5190  inner 1.5322
+    epoch  21  train 1.5128  inner 1.5298
+    epoch  22  train 1.5066  inner 1.5426
+    epoch  23  train 1.5014  inner 1.5361
+    epoch  24  train 1.4959  inner 1.5420
+  seed_transformer                               log loss 1.5144 (raw 1.5182, T=1.071)  acc 0.514  [194s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.1115  inner 1.8363
+    epoch   1  train 1.8435  inner 1.7765
+    epoch   2  train 1.7873  inner 1.7287
+    epoch   3  train 1.7201  inner 1.6344
+    epoch   4  train 1.6671  inner 1.5998
+    epoch   5  train 1.6400  inner 1.5806
+    epoch   6  train 1.6209  inner 1.5771
+    epoch   7  train 1.6062  inner 1.5541
+    epoch   8  train 1.5952  inner 1.5536
+    epoch   9  train 1.5846  inner 1.5427
+    epoch  10  train 1.5754  inner 1.5333
+    epoch  11  train 1.5672  inner 1.5279
+    epoch  12  train 1.5604  inner 1.5286
+    epoch  13  train 1.5548  inner 1.5319
+    epoch  14  train 1.5491  inner 1.5262
+    epoch  15  train 1.5436  inner 1.5262
+    epoch  16  train 1.5371  inner 1.5194
+    epoch  17  train 1.5320  inner 1.5336
+    epoch  18  train 1.5282  inner 1.5277
+    epoch  19  train 1.5222  inner 1.5311
+    epoch  20  train 1.5171  inner 1.5236
+    epoch  21  train 1.5107  inner 1.5333
+    epoch  22  train 1.5060  inner 1.5356
+    epoch  23  train 1.4996  inner 1.5354
+  seed_transformer                               log loss 1.5127 (raw 1.5135, T=1.035)  acc 0.514  [186s]
+  transformer: 1.5156 +/- 0.0019 over 5 seeds
+  transformer: 5-seed ensemble 1.4927
+=== cv ===
+loaded 1,203,963 rows / 6,500 sequences
+[cv] using the selected configuration from selected_config.json
+
+[cv] fold 0  fit 4680 / inner 520 / val 1300
+  cv_ngram                                       log loss 1.6296 (raw 1.6297, T=1.020)  acc 0.495  [0s]
+  cv_gbm                                         log loss 1.4853 (raw 1.4853, T=1.009)  acc 0.524  [309s]
+    epoch   0  train 2.1861  inner 1.7739
+    epoch   1  train 1.7296  inner 1.6257
+    epoch   2  train 1.6420  inner 1.5696
+    epoch   3  train 1.6002  inner 1.5431
+    epoch   4  train 1.5747  inner 1.5299
+    epoch   5  train 1.5570  inner 1.5104
+    epoch   6  train 1.5442  inner 1.5058
+    epoch   7  train 1.5353  inner 1.4995
+    epoch   8  train 1.5295  inner 1.4941
+    epoch   9  train 1.5230  inner 1.4879
+    epoch  10  train 1.5182  inner 1.4992
+    epoch  11  train 1.5147  inner 1.4894
+    epoch  12  train 1.5114  inner 1.4841
+    epoch  13  train 1.5065  inner 1.4844
+    epoch  14  train 1.5034  inner 1.4827
+    epoch  15  train 1.5010  inner 1.4825
+    epoch  16  train 1.4975  inner 1.4773
+    epoch  17  train 1.4954  inner 1.4761
+    epoch  18  train 1.4922  inner 1.4787
+    epoch  19  train 1.4906  inner 1.4784
+    epoch  20  train 1.4878  inner 1.4749
+    epoch  21  train 1.4852  inner 1.4817
+    epoch  22  train 1.4833  inner 1.4782
+    epoch  23  train 1.4812  inner 1.4764
+    epoch  24  train 1.4791  inner 1.4776
+    epoch  25  train 1.4768  inner 1.4771
+    epoch  26  train 1.4749  inner 1.4787
+    epoch  27  train 1.4728  inner 1.4790
+  cv_gru                                         log loss 1.4552 (raw 1.4553, T=0.990)  acc 0.528  [278s]
+eventflow/models/neural.py:165: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+    epoch   0  train 2.0907  inner 1.8522
+    epoch   1  train 1.8475  inner 1.7832
+    epoch   2  train 1.7834  inner 1.7249
+    epoch   3  train 1.7113  inner 1.6295
+    epoch   4  train 1.6596  inner 1.5943
+    epoch   5  train 1.6336  inner 1.5788
+    epoch   6  train 1.6153  inner 1.5644
+    epoch   7  train 1.5988  inner 1.5679
+    epoch   8  train 1.5888  inner 1.5746
+    epoch   9  train 1.5800  inner 1.5445
+    epoch  10  train 1.5701  inner 1.5440
+    epoch  11  train 1.5623  inner 1.5366
+    epoch  12  train 1.5561  inner 1.5456
+    epoch  13  train 1.5501  inner 1.5322
+    epoch  14  train 1.5440  inner 1.5330
+    epoch  15  train 1.5380  inner 1.5461
+    epoch  16  train 1.5323  inner 1.5272
+    epoch  17  train 1.5270  inner 1.5355
+    epoch  18  train 1.5216  inner 1.5380
+    epoch  19  train 1.5163  inner 1.5346
+    epoch  20  train 1.5101  inner 1.5466
+    epoch  21  train 1.5042  inner 1.5566
+    epoch  22  train 1.4984  inner 1.5378
+    epoch  23  train 1.4917  inner 1.5475
+  cv_transformer                                 log loss 1.5110 (raw 1.5111, T=1.015)  acc 0.515  [299s]
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "eventflow/run.py", line 449, in <module>
+    main()
+  File "eventflow/run.py", line 438, in main
+    {
+  File "eventflow/run.py", line 302, in stage_cv
+    log_result(ExperimentResult(
+               ^^^^^^^^^^^^^^^^^
+TypeError: ExperimentResult.__init__() missing 2 required positional arguments: 'device' and 'code_version'
+  ensemble                                       log loss 1.4459   weights {'ngram': 0.0, 'gbm': 0.3025, 'gru': 0.6609, 'transformer': 0.0365}
+ALL STAGES COMPLETE

@@ -1,0 +1,20 @@
+    epoch   0  train 2.2072  inner 1.7690
+    epoch   1  train 1.7261  inner 1.5937
+    epoch   2  train 1.6220  inner 1.5376
+    epoch   3  train 1.5814  inner 1.5126
+    epoch   4  train 1.5564  inner 1.4932
+    epoch   5  train 1.5377  inner 1.4835
+    epoch   6  train 1.5233  inner 1.4772
+    epoch   7  train 1.5146  inner 1.4600
+    epoch   8  train 1.5051  inner 1.4659
+    epoch   9  train 1.4995  inner 1.4592
+    epoch  10  train 1.4930  inner 1.4586
+    epoch  11  train 1.4870  inner 1.4533
+    epoch  12  train 1.4816  inner 1.4564
+    epoch  13  train 1.4766  inner 1.4565
+    epoch  14  train 1.4701  inner 1.4630
+    epoch  15  train 1.4635  inner 1.4649
+    epoch  16  train 1.4581  inner 1.4640
+    epoch  17  train 1.4511  inner 1.4752
+    epoch  18  train 1.4451  inner 1.4683
+  A6_arch_lstm_cpu                               log loss 1.4558 (raw 1.4558, T=1.003)  acc 0.530  [455s]

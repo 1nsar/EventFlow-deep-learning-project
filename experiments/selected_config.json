@@ -1,0 +1,57 @@
+{
+  "ngram_order": 5,
+  "ngram_alpha": 100.0,
+  "gbm_lr": 0.03,
+  "gbm_leaves": 63,
+  "gbm_max_iter": 600,
+  "gru": {
+    "kind": "gru",
+    "d_model": 128,
+    "n_layers": 2,
+    "dropout": 0.15
+  },
+  "transformer": {
+    "kind": "transformer",
+    "d_model": 192,
+    "n_layers": 6,
+    "lr": 0.001,
+    "max_epochs": 60
+  },
+  "rotary": {
+    "kind": "transformer",
+    "pos_encoding": "rotary",
+    "d_model": 128,
+    "n_layers": 4,
+    "lr": 0.001,
+    "max_epochs": 60
+  },
+  "final": {
+    "gru_seeds": [
+      2210,
+      7,
+      1234,
+      99,
+      404
+    ],
+    "trf_seeds": [
+      2210,
+      7,
+      1234
+    ],
+    "gbm_rows": "all",
+    "weights": {
+      "ngram": 0.0,
+      "gbm": 0.0659,
+      "gru": 0.1682,
+      "transformer": 0.0,
+      "rotary": 0.7659
+    },
+    "rotary_seeds": [
+      2210,
+      7,
+      1234,
+      99,
+      404
+    ]
+  }
+}

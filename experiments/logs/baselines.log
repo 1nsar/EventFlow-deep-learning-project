@@ -1,0 +1,23 @@
+loaded 1,203,963 rows / 6,500 sequences
+
+[baselines]  122,705 evaluation rows
+  uniform                                        log loss 2.6391
+  class prior                                    log loss 2.1655
+  ngram_order1                                   log loss 1.7724 (raw 1.7729, T=0.979)  acc 0.446  [0s]
+  ngram_order2                                   log loss 1.6738 (raw 1.6739, T=0.989)  acc 0.485  [0s]
+  ngram_order3                                   log loss 1.6391 (raw 1.6391, T=0.998)  acc 0.492  [0s]
+  ngram_order4                                   log loss 1.6298 (raw 1.6299, T=1.008)  acc 0.494  [0s]
+  ngram_order5                                   log loss 1.6298 (raw 1.6299, T=1.018)  acc 0.495  [0s]
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: divide by zero encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: overflow encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: invalid value encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: divide by zero encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: overflow encountered in matmul
+  ret = a @ b
+/opt/anaconda3/lib/python3.11/site-packages/sklearn/utils/extmath.py:227: RuntimeWarning: invalid value encountered in matmul
+  ret = a @ b
+  template logistic regression (current row)     log loss 1.7258  [5s]

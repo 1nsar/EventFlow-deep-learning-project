@@ -1,0 +1,201 @@
+[backend] CPU against the training device, same weights, one batch
+  tcn                logits 2.29e-06   gradients 4.28e-08 (largest 3.25e-02)   on mps
+  transformer_own    logits 1.31e-06   gradients 3.73e-08 (largest 4.73e-02)   on mps
+  transformer_rope   logits 1.67e-06   gradients 8.94e-08 (largest 1.12e-01)   on mps
+
+[tcn] learning rate, chosen on the early-stopping split
+    epoch   0  train 1.8790  inner 1.6095
+    epoch   1  train 1.6506  inner 1.5441
+    epoch   2  train 1.6027  inner 1.5220
+    epoch   3  train 1.5761  inner 1.4973
+    epoch   4  train 1.5563  inner 1.4893
+    epoch   5  train 1.5435  inner 1.4809
+    epoch   6  train 1.5337  inner 1.4656
+    epoch   7  train 1.5235  inner 1.4612
+    epoch   8  train 1.5164  inner 1.4588
+    epoch   9  train 1.5100  inner 1.4551
+    epoch  10  train 1.5050  inner 1.4586
+    epoch  11  train 1.4999  inner 1.4550
+    epoch  12  train 1.4950  inner 1.4537
+    epoch  13  train 1.4913  inner 1.4502
+    epoch  14  train 1.4857  inner 1.4539
+    epoch  15  train 1.4818  inner 1.4513
+    epoch  16  train 1.4788  inner 1.4547
+    epoch  17  train 1.4743  inner 1.4577
+    epoch  18  train 1.4703  inner 1.4550
+    epoch  19  train 1.4662  inner 1.4560
+    epoch  20  train 1.4623  inner 1.4568
+  A6_tcn_lr0.003                                 log loss 1.4523 (raw 1.4538, T=1.048)  acc 0.531  [69s]
+    epoch   0  train 2.0415  inner 1.6656
+    epoch   1  train 1.7006  inner 1.5764
+    epoch   2  train 1.6348  inner 1.5433
+    epoch   3  train 1.6031  inner 1.5255
+    epoch   4  train 1.5797  inner 1.5013
+    epoch   5  train 1.5617  inner 1.4910
+    epoch   6  train 1.5498  inner 1.4776
+    epoch   7  train 1.5386  inner 1.4718
+    epoch   8  train 1.5303  inner 1.4660
+    epoch   9  train 1.5233  inner 1.4622
+    epoch  10  train 1.5171  inner 1.4621
+    epoch  11  train 1.5119  inner 1.4619
+    epoch  12  train 1.5062  inner 1.4591
+    epoch  13  train 1.5021  inner 1.4521
+    epoch  14  train 1.4961  inner 1.4577
+    epoch  15  train 1.4921  inner 1.4539
+    epoch  16  train 1.4875  inner 1.4542
+    epoch  17  train 1.4829  inner 1.4553
+    epoch  18  train 1.4789  inner 1.4545
+    epoch  19  train 1.4750  inner 1.4558
+    epoch  20  train 1.4703  inner 1.4557
+  A6_tcn_lr0.0012                                log loss 1.4567 (raw 1.4573, T=1.030)  acc 0.530  [65s]
+  chosen: lr 0.003
+
+[transformer] the hand-written block, then rotary positions
+    epoch   0  train 2.0816  inner 1.8350
+    epoch   1  train 1.8485  inner 1.7685
+    epoch   2  train 1.7927  inner 1.7401
+    epoch   3  train 1.7323  inner 1.6464
+    epoch   4  train 1.6736  inner 1.6002
+    epoch   5  train 1.6425  inner 1.5738
+    epoch   6  train 1.6235  inner 1.5624
+    epoch   7  train 1.6074  inner 1.5707
+    epoch   8  train 1.5974  inner 1.5978
+    epoch   9  train 1.5887  inner 1.5382
+    epoch  10  train 1.5764  inner 1.5395
+    epoch  11  train 1.5694  inner 1.5270
+    epoch  12  train 1.5628  inner 1.5196
+    epoch  13  train 1.5545  inner 1.5289
+    epoch  14  train 1.5506  inner 1.5193
+    epoch  15  train 1.5428  inner 1.5383
+    epoch  16  train 1.5382  inner 1.5175
+    epoch  17  train 1.5329  inner 1.5221
+    epoch  18  train 1.5282  inner 1.5199
+    epoch  19  train 1.5208  inner 1.5221
+    epoch  20  train 1.5153  inner 1.5210
+    epoch  21  train 1.5100  inner 1.5237
+    epoch  22  train 1.5036  inner 1.5307
+    epoch  23  train 1.4973  inner 1.5337
+  A6_arch_transformer_own                        log loss 1.5153 (raw 1.5177, T=1.056)  acc 0.515  [183s]
+    epoch   0  train 1.9524  inner 1.7482
+    epoch   1  train 1.7598  inner 1.6061
+    epoch   2  train 1.6431  inner 1.5360
+    epoch   3  train 1.5965  inner 1.5210
+    epoch   4  train 1.5708  inner 1.5005
+    epoch   5  train 1.5560  inner 1.4811
+    epoch   6  train 1.5433  inner 1.4781
+    epoch   7  train 1.5367  inner 1.4933
+    epoch   8  train 1.5298  inner 1.4648
+    epoch   9  train 1.5223  inner 1.4660
+    epoch  10  train 1.5160  inner 1.4801
+    epoch  11  train 1.5138  inner 1.4653
+    epoch  12  train 1.5095  inner 1.4569
+    epoch  13  train 1.5055  inner 1.4485
+    epoch  14  train 1.5018  inner 1.4520
+    epoch  15  train 1.4987  inner 1.4486
+    epoch  16  train 1.4973  inner 1.4450
+    epoch  17  train 1.4942  inner 1.4506
+    epoch  18  train 1.4926  inner 1.4444
+    epoch  19  train 1.4889  inner 1.4438
+    epoch  20  train 1.4863  inner 1.4413
+    epoch  21  train 1.4835  inner 1.4554
+    epoch  22  train 1.4813  inner 1.4450
+    epoch  23  train 1.4789  inner 1.4481
+    epoch  24  train 1.4760  inner 1.4508
+    epoch  25  train 1.4740  inner 1.4494
+    epoch  26  train 1.4707  inner 1.4461
+    epoch  27  train 1.4682  inner 1.4484
+  A6_arch_transformer_rope                       log loss 1.4430 (raw 1.4436, T=1.028)  acc 0.534  [225s]
+    epoch   0  train 1.9272  inner 1.6961
+    epoch   1  train 1.7183  inner 1.5848
+    epoch   2  train 1.6312  inner 1.5314
+    epoch   3  train 1.5877  inner 1.5164
+    epoch   4  train 1.5628  inner 1.5000
+    epoch   5  train 1.5494  inner 1.4770
+    epoch   6  train 1.5396  inner 1.4720
+    epoch   7  train 1.5335  inner 1.4971
+    epoch   8  train 1.5267  inner 1.4686
+    epoch   9  train 1.5224  inner 1.4591
+    epoch  10  train 1.5156  inner 1.4678
+    epoch  11  train 1.5128  inner 1.4642
+    epoch  12  train 1.5086  inner 1.4529
+    epoch  13  train 1.5051  inner 1.4553
+    epoch  14  train 1.5026  inner 1.4513
+    epoch  15  train 1.4985  inner 1.4501
+    epoch  16  train 1.4971  inner 1.4431
+    epoch  17  train 1.4939  inner 1.4505
+    epoch  18  train 1.4925  inner 1.4416
+    epoch  19  train 1.4886  inner 1.4471
+    epoch  20  train 1.4855  inner 1.4393
+    epoch  21  train 1.4837  inner 1.4465
+    epoch  22  train 1.4814  inner 1.4418
+    epoch  23  train 1.4785  inner 1.4428
+    epoch  24  train 1.4755  inner 1.4479
+    epoch  25  train 1.4735  inner 1.4472
+    epoch  26  train 1.4708  inner 1.4435
+    epoch  27  train 1.4679  inner 1.4449
+  A6_arch_transformer_rope_ctx32                 log loss 1.4451 (raw 1.4453, T=1.009)  acc 0.532  [217s]
+
+[second seed] how far one run can be trusted
+    epoch   0  train 1.8829  inner 1.6159
+    epoch   1  train 1.6530  inner 1.5476
+    epoch   2  train 1.6048  inner 1.5224
+    epoch   3  train 1.5767  inner 1.5078
+    epoch   4  train 1.5586  inner 1.4922
+    epoch   5  train 1.5449  inner 1.4744
+    epoch   6  train 1.5333  inner 1.4667
+    epoch   7  train 1.5233  inner 1.4674
+    epoch   8  train 1.5169  inner 1.4604
+    epoch   9  train 1.5112  inner 1.4559
+    epoch  10  train 1.5058  inner 1.4609
+    epoch  11  train 1.4999  inner 1.4579
+    epoch  12  train 1.4960  inner 1.4539
+    epoch  13  train 1.4910  inner 1.4557
+    epoch  14  train 1.4870  inner 1.4501
+    epoch  15  train 1.4829  inner 1.4541
+    epoch  16  train 1.4798  inner 1.4539
+    epoch  17  train 1.4745  inner 1.4553
+    epoch  18  train 1.4722  inner 1.4517
+    epoch  19  train 1.4669  inner 1.4555
+    epoch  20  train 1.4638  inner 1.4552
+    epoch  21  train 1.4594  inner 1.4574
+  A6s_arch_tcn_s7                                log loss 1.4519 (raw 1.4544, T=1.059)  acc 0.531  [71s]
+    epoch   0  train 1.9285  inner 1.7460
+    epoch   1  train 1.7564  inner 1.6103
+    epoch   2  train 1.6421  inner 1.5296
+    epoch   3  train 1.5955  inner 1.5368
+    epoch   4  train 1.5706  inner 1.4997
+    epoch   5  train 1.5546  inner 1.4882
+    epoch   6  train 1.5436  inner 1.4687
+    epoch   7  train 1.5331  inner 1.4768
+    epoch   8  train 1.5279  inner 1.4662
+    epoch   9  train 1.5211  inner 1.4560
+    epoch  10  train 1.5145  inner 1.4545
+    epoch  11  train 1.5107  inner 1.4598
+    epoch  12  train 1.5074  inner 1.4563
+    epoch  13  train 1.5032  inner 1.4477
+    epoch  14  train 1.4992  inner 1.4461
+    epoch  15  train 1.4963  inner 1.4443
+    epoch  16  train 1.4938  inner 1.4676
+    epoch  17  train 1.4929  inner 1.4482
+    epoch  18  train 1.4893  inner 1.4403
+    epoch  19  train 1.4870  inner 1.4354
+    epoch  20  train 1.4844  inner 1.4402
+    epoch  21  train 1.4816  inner 1.4330
+    epoch  22  train 1.4788  inner 1.4447
+    epoch  23  train 1.4774  inner 1.4414
+    epoch  24  train 1.4752  inner 1.4391
+    epoch  25  train 1.4720  inner 1.4342
+    epoch  26  train 1.4694  inner 1.4409
+    epoch  27  train 1.4673  inner 1.4413
+    epoch  28  train 1.4644  inner 1.4395
+  A6s_arch_transformer_rope_s7                   log loss 1.4353 (raw 1.4365, T=1.041)  acc 0.535  [251s]
+
+wrote experiments/course_architectures.json
+run                                   params    inner      val     acc
+A6_tcn_lr0.003                       610,214   1.4502   1.4523  0.5307
+A6_tcn_lr0.0012                      610,214   1.4521   1.4567  0.5298
+A6_arch_transformer_own            1,900,774   1.5175   1.5153  0.5145
+A6_arch_transformer_rope           1,802,470   1.4413   1.4430  0.5337
+A6_arch_transformer_rope_ctx32     1,802,470   1.4393   1.4451  0.5316
+A6s_arch_tcn_s7                      610,214   1.4501   1.4519  0.5312
+A6s_arch_transformer_rope_s7       1,802,470   1.4330   1.4353  0.5353

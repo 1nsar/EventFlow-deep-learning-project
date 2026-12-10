@@ -1,0 +1,9 @@
+loaded 1,203,963 rows / 6,500 sequences
+
+[noise] the same tabular configuration, 4 random states
+  noise_gbm                                      log loss 1.4871 (raw 1.4871, T=1.000)  acc 0.523  [130s]
+  noise_gbm                                      log loss 1.4879 (raw 1.4879, T=1.002)  acc 0.523  [130s]
+  noise_gbm                                      log loss 1.4890 (raw 1.4891, T=1.004)  acc 0.522  [139s]
+  noise_gbm                                      log loss 1.4889 (raw 1.4889, T=0.998)  acc 0.523  [126s]
+  tabular model: 1.4882 +/- 0.0008  (range 1.4871-1.4890)
+  -> differences below about 0.0016 are not interpretable
