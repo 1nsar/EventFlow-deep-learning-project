@@ -1,0 +1,153 @@
+{
+  "backend": {
+    "tcn": {
+      "device": "mps",
+      "max_logit_gap": 2.294778823852539e-06,
+      "max_grad_gap": 4.284083843231201e-08,
+      "grad_scale": 0.03253275901079178
+    },
+    "transformer_own": {
+      "device": "mps",
+      "max_logit_gap": 1.3113021850585938e-06,
+      "max_grad_gap": 3.725290298461914e-08,
+      "grad_scale": 0.04725135117769241
+    },
+    "transformer_rope": {
+      "device": "mps",
+      "max_logit_gap": 1.6689300537109375e-06,
+      "max_grad_gap": 8.940696716308594e-08,
+      "grad_scale": 0.11165182292461395
+    }
+  },
+  "runs": [
+    {
+      "name": "A6_tcn_lr0.003",
+      "seed": 2210,
+      "config": {
+        "kind": "tcn",
+        "d_model": 128,
+        "n_layers": 6,
+        "lr": 0.003
+      },
+      "params": 610214,
+      "inner": 1.45018,
+      "best_epoch": 13,
+      "val": 1.45226,
+      "accuracy": 0.5307,
+      "top3": 0.7935,
+      "fit_seconds": 68.6
+    },
+    {
+      "name": "A6_tcn_lr0.0012",
+      "seed": 2210,
+      "config": {
+        "kind": "tcn",
+        "d_model": 128,
+        "n_layers": 6,
+        "lr": 0.0012
+      },
+      "params": 610214,
+      "inner": 1.4521,
+      "best_epoch": 13,
+      "val": 1.45672,
+      "accuracy": 0.52982,
+      "top3": 0.7927,
+      "fit_seconds": 65.4
+    },
+    {
+      "name": "A6_arch_transformer_own",
+      "seed": 2210,
+      "config": {
+        "kind": "transformer",
+        "d_model": 192,
+        "n_layers": 4,
+        "lr": 0.0012,
+        "max_epochs": 60,
+        "attention_impl": "own"
+      },
+      "params": 1900774,
+      "inner": 1.5175,
+      "best_epoch": 16,
+      "val": 1.51531,
+      "accuracy": 0.51452,
+      "top3": 0.77521,
+      "fit_seconds": 183.5
+    },
+    {
+      "name": "A6_arch_transformer_rope",
+      "seed": 2210,
+      "config": {
+        "kind": "transformer",
+        "d_model": 192,
+        "n_layers": 4,
+        "lr": 0.0012,
+        "max_epochs": 60,
+        "pos_encoding": "rotary"
+      },
+      "params": 1802470,
+      "inner": 1.44131,
+      "best_epoch": 20,
+      "val": 1.44298,
+      "accuracy": 0.53371,
+      "top3": 0.7958,
+      "fit_seconds": 224.7
+    },
+    {
+      "name": "A6_arch_transformer_rope_ctx32",
+      "seed": 2210,
+      "config": {
+        "kind": "transformer",
+        "d_model": 192,
+        "n_layers": 4,
+        "lr": 0.0012,
+        "max_epochs": 60,
+        "pos_encoding": "rotary",
+        "max_context": 31
+      },
+      "params": 1802470,
+      "inner": 1.43932,
+      "best_epoch": 20,
+      "val": 1.44514,
+      "accuracy": 0.53165,
+      "top3": 0.79582,
+      "fit_seconds": 216.6
+    },
+    {
+      "name": "A6s_arch_tcn_s7",
+      "seed": 7,
+      "config": {
+        "kind": "tcn",
+        "d_model": 128,
+        "n_layers": 6,
+        "lr": 0.003
+      },
+      "params": 610214,
+      "inner": 1.45013,
+      "best_epoch": 14,
+      "val": 1.45192,
+      "accuracy": 0.53119,
+      "top3": 0.79364,
+      "fit_seconds": 71.2
+    },
+    {
+      "name": "A6s_arch_transformer_rope_s7",
+      "seed": 7,
+      "config": {
+        "kind": "transformer",
+        "d_model": 192,
+        "n_layers": 4,
+        "lr": 0.0012,
+        "max_epochs": 60,
+        "pos_encoding": "rotary"
+      },
+      "params": 1802470,
+      "inner": 1.43301,
+      "best_epoch": 21,
+      "val": 1.43527,
+      "accuracy": 0.53533,
+      "top3": 0.79813,
+      "fit_seconds": 251.2
+    }
+  ],
+  "tcn_lr": 0.003
+}
