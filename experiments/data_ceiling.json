@@ -1,0 +1,66 @@
+{
+  "ceiling": [
+    {
+      "order": 1,
+      "share": 1.0,
+      "entropy": 1.8014,
+      "max_accuracy": 0.5646
+    },
+    {
+      "order": 2,
+      "share": 0.9982,
+      "entropy": 1.6969,
+      "max_accuracy": 0.6007
+    },
+    {
+      "order": 3,
+      "share": 0.8736,
+      "entropy": 1.5832,
+      "max_accuracy": 0.638
+    },
+    {
+      "order": 5,
+      "share": 0.3883,
+      "entropy": 1.2644,
+      "max_accuracy": 0.7332
+    },
+    {
+      "order": 10,
+      "share": 0.0838,
+      "entropy": 1.1861,
+      "max_accuracy": 0.7548
+    }
+  ],
+  "entropy_needed_for_90": 0.5816,
+  "history": {
+    "share": 0.1323,
+    "order_2": 0.6974,
+    "order_5": 0.7,
+    "order_10": 0.6997
+  },
+  "metadata": {
+    "share": 0.5684,
+    "events_only": 0.5513,
+    "with_metadata": 0.5457
+  },
+  "habits": [
+    {
+      "alpha": 20,
+      "g": 1.778,
+      "own": 1.8154,
+      "other": 1.8266
+    },
+    {
+      "alpha": 80,
+      "g": 1.778,
+      "own": 1.7808,
+      "other": 1.7856
+    },
+    {
+      "alpha": 320,
+      "g": 1.778,
+      "own": 1.7772,
+      "other": 1.7788
+    }
+  ]
+}
