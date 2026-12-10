@@ -7,6 +7,8 @@
 Given the events a system has produced so far, output a probability for each of the
 14 event types that could come next. Scored by multiclass **log loss** (lower is better).
 
+**Team ZAI** · AI2210 Deep Learning & Neural Networks · Group Project
+
 ![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.10-EE4C2C?logo=pytorch&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.8-F7931E?logo=scikitlearn&logoColor=white)
@@ -19,7 +21,8 @@ Given the events a system has produced so far, output a probability for each of 
 [How it works](#how-it-works) ·
 [Reproduce](#reproducing-the-results) ·
 [Report (PDF)](reports/report.pdf) ·
-[Slides (PDF)](reports/slides.pdf)
+[Slides (PDF)](reports/slides.pdf) ·
+[Contributors](#contributors)
 
 </div>
 
@@ -387,3 +390,15 @@ together with its `device`. Rows produced before the first commit existed carry
 `nogit-dirty` in `code_version`.
 
 </details>
+
+---
+
+## Contributors
+
+**Team ZAI**
+
+- Ahmed Waqqas Alawlaqi
+- Ali Saif Almehrzi
+- Insar Tungushbayev
+- Zayed Abdulhadi Amer Abdulhadi AlAhbabi
+- Ali Humaid Sulaiman Yaarobi

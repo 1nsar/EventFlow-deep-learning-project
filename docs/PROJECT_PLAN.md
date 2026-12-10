@@ -1,6 +1,8 @@
 # EventFlow — Analysis and Project Plan
 
-**AI2210 Group Project · Deadline 10 December 2026, 23:59**
+**AI2210 Group Project · Team ZAI · Deadline 10 December 2026, 23:59**
+
+Ahmed Waqqas Alawlaqi, Ali Saif Almehrzi, Insar Tungushbayev, Zayed Abdulhadi Amer Abdulhadi AlAhbabi, Ali Humaid Sulaiman Yaarobi
 
 This document records (1) what the brief requires, (2) what the training data actually
 contains, (3) measured baselines that establish how much signal exists, (4) the proposed
