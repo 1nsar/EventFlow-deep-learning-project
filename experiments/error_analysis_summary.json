@@ -1,0 +1,12 @@
+{
+  "model": "rotary",
+  "temperature": 1.0077,
+  "log_loss": 1.43443,
+  "log_loss_uncalibrated": 1.4345,
+  "log_loss_ci95": [
+    1.42671,
+    1.44394
+  ],
+  "ngram_log_loss": 1.62995,
+  "n_eval": 122705
+}
