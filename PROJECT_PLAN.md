@@ -1,6 +1,6 @@
 # EventFlow — Analysis and Project Plan
 
-**AI2210 Group Project · Deadline 10 December 2026, 23:59 · 3 members**
+**AI2210 Group Project · Deadline 10 December 2026, 23:59**
 
 This document records (1) what the brief requires, (2) what the training data actually
 contains, (3) measured baselines that establish how much signal exists, (4) the proposed
@@ -36,8 +36,9 @@ What changed, and why:
    "nothing measurable on top of event history", in either direction, and it rests on the
    decoy arm rather than on the sign of a single ablation.
 3. **The feature-based ceiling in §3 was pessimistic.** The plan's best tabular model
-   reached 1.541 under the old protocol; the submitted model reaches 1.4374 under the new
-   one. Two decisions found later account for most of that and neither is in this plan:
+   reached 1.541 under the old protocol; the submitted model reaches 1.4212 under the new
+   one (1.4374 before rotary positions were tried for the Transformer). Two decisions
+   found later account for most of the first step and neither is in this plan:
    pooling several training seeds of one architecture (worth 0.0148, more than blending
    four different single-seed architectures) and computing the training loss at every
    position rather than only the scored ones (worth 0.0159).
@@ -389,8 +390,8 @@ with no manual steps.
 
 ## 7. Division of work
 
-Three members, **A**, **B**, **C**. Each owns one model and one infrastructure area, so no
-one is only writing or only coding. The oral exam is individual and covers the whole
+Each member owns one model and one infrastructure area, so no one is only writing or only
+coding. The oral exam is individual and covers the whole
 pipeline, so ownership means "wrote it and can teach it", not "the only one who understands
 it".
 
@@ -409,7 +410,7 @@ report's narrative. Every section gets reviewed by the other two.
 **Critical dependency:** A's validation protocol and feature pipeline block everyone. It
 must land first, by ~26 November.
 
-### Timeline (today is 20 November; deadline 10 December)
+### Timeline
 
 | Dates | Milestone |
 |---|---|
@@ -435,13 +436,3 @@ the other two models out loud. Expect to be asked about any part of the submissi
 | Chasing the last 0.01 of Log Loss instead of writing | The score is a small part of the grade; freeze modelling on 6 Dec |
 | Generative section left to the end | C starts rollouts on 3 Dec at the latest; it is 10% of the report and required in the slides |
 | One member can only explain their own part | Cross-review and the dry run on 9 Dec |
-
----
-
-## 9. Immediate next steps
-
-1. Move `eventflow_train.csv` (and later the two test files) into `data/`, git-ignored.
-2. Initialise the repo with the layout in §6 and push the skeleton.
-3. Implement `data.py` (grouped folds + prefix-cut evaluation) and lock the protocol.
-4. Reproduce the reference ladder in §3 inside the repo, as the first rows of
-   `experiments/results.csv`.
