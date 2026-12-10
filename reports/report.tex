@@ -85,7 +85,7 @@ The training file holds 1{,}203{,}963 events across 6{,}500 complete histories o
 events (median 185). The provided test set contains 900 prefixes of 90--250 events.
 The class distribution is heavily skewed: \textsc{recovery} accounts for 26.5\% of events
 and \textsc{control\_alert} for 1.0\%. A uniform prediction scores 2.639 and the class
-prior 2.166, which bounds what the two trivial baselines can achieve.
+prior 2.165, which bounds what the two trivial baselines can achieve.
 
 \subsection{Column audit}
 
@@ -679,7 +679,7 @@ comparison, a shuffled-real generative control.
 
 \textbf{Conclusion.} A four-layer Transformer with rotary positions over event identity
 and inter-event timing, pooled over five seeds and blended with a GRU pool and a
-gradient-boosted tabular model, predicts the next event at \(1.4212\) nats against 2.166
+gradient-boosted tabular model, predicts the next event at \(1.4212\) nats against 2.165
 for the class prior and 1.6298 for the best count-based
 model. It is worth being explicit about what that is: a 34\% reduction in log loss from
 the prior, and a process whose remaining error is dominated by rows where it has just left

@@ -28,7 +28,7 @@ What changed, and why:
    about positions ≥ 90, so the final protocol scores only those (`MIN_EVAL_POS`). The
    same model scores 1.6874 one way and 1.6300 the other — a 0.057 gap, measured in
    `experiments/protocol_effect.json`. That also explains the two class-prior figures
-   below: 2.245 over all positions (§3 opening) and 2.166 over the scored region (§3
+   below: 2.245 over all positions (§3 opening) and 2.165 over the scored region (§3
    table), which are the same quantity under the two protocols.
 2. **"Sensors make it worse" was wrong, and the control is what showed it.** Under the
    final protocol, adding the eleven informative sensors *improves* the tabular model by
@@ -179,7 +179,7 @@ smoothing and model fitting done on the training sequences only.
 | Model | Information used | Val Log Loss |
 |---|---|---|
 | Uniform | — | 2.639 |
-| Marginal prior | class frequencies | 2.166 |
+| Marginal prior | class frequencies | 2.165 |
 | Smoothed n-gram, order 1 | previous event | 1.773 |
 | Smoothed n-gram, order 2 | last 2 events | 1.674 |
 | Smoothed n-gram, order 3 | last 3 events | 1.639 |

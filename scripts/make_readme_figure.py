@@ -73,9 +73,8 @@ def draw(rows, theme: str) -> None:
                 solid_capstyle="round", zorder=2)
         ax.scatter([value], [y], s=150 if kind == "final" else 70, color=colour,
                    edgecolor=t["surface"], linewidth=2, zorder=3)
-        # the tiny offset makes 2.1655 print as 2.166, as the report's tables do
         ax.text(value + (0.02 if kind == "final" else 0.012), y,
-                f"{value + 1e-9:.3f}", va="center", ha="left",
+                f"{value:.3f}", va="center", ha="left",
                 fontsize=9.5, color=t["text"],
                 fontweight="bold" if kind == "final" else "normal")
 
@@ -95,9 +94,9 @@ def draw(rows, theme: str) -> None:
     ax.set_axisbelow(True)
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(False)
-    ax.set_title("From the class prior to the submitted blend",
-                 fontsize=11.5, color=t["text"], loc="left", pad=12, fontweight="bold")
-    fig.tight_layout()
+    fig.text(0.012, 0.975, "From the class prior to the submitted blend", fontsize=11.5,
+             color=t["text"], fontweight="bold", ha="left", va="top")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"model_comparison_{theme}.png"
     fig.savefig(path, facecolor=t["surface"])

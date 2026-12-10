@@ -16,6 +16,7 @@ Given the events a system has produced so far, output a probability for each of 
 ![Tests](https://img.shields.io/badge/tests-pytest-1baf7a)
 
 [Results](#results) ·
+[Results in pictures](docs/RESULTS.md) ·
 [Where to find what](#where-to-find-what) ·
 [Quick start](#quick-start) ·
 [How it works](#how-it-works) ·
@@ -33,7 +34,7 @@ Given the events a system has produced so far, output a probability for each of 
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/model_comparison_dark.png">
-  <img src="docs/img/model_comparison_light.png" alt="Validation log loss of every model, from the class prior (2.166) down to the submitted blend (1.421)" width="820">
+  <img src="docs/img/model_comparison_light.png" alt="Validation log loss of every model, from the class prior (2.165) down to the submitted blend (1.421)" width="820">
 </picture>
 </div>
 
@@ -50,7 +51,7 @@ Given the events a system has produced so far, output a probability for each of 
 | Model | What it sees | Log loss |
 |---|---|---:|
 | Uniform | nothing | 2.639 |
-| Class prior | class frequencies | 2.166 |
+| Class prior | class frequencies | 2.165 |
 | Provided template (logistic regression) | the current row and its sensors | 1.726 |
 | Smoothed n-gram, order 5 | the last 5 events | 1.630 |
 | Transformer, learned positions | the whole history, attention | 1.517 |
@@ -80,6 +81,29 @@ sequences.
 > adding five columns already shown to be noise moves it by just as much. The event
 > sequence is very nearly all there is.
 
+### The result in two pictures
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/position_encoding_dark.png">
+  <img src="docs/img/position_encoding_light.png" alt="Architecture comparison: the Transformer with learned positions scores 1.5171, with rotary positions 1.4430" width="820">
+</picture>
+</div>
+
+Only the position encoding differs between the first row and the rotary rows. The control
+row shows the gain does not come from rewriting the attention code.
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/cv_folds_dark.png">
+  <img src="docs/img/cv_folds_light.png" alt="Log loss of each model in each of five cross-validation folds, with the mean" width="820">
+</picture>
+</div>
+
+The ranking is the same in every one of five folds.
+
+**More charts, each with a short explanation: [docs/RESULTS.md](docs/RESULTS.md).**
+
 ---
 
 ## Where to find what
@@ -88,6 +112,7 @@ sequences.
 |---|---|
 | read the full write-up | [`reports/report.pdf`](reports/report.pdf) |
 | see the presentation | [`reports/slides.pdf`](reports/slides.pdf) |
+| see every result as a chart | [`docs/RESULTS.md`](docs/RESULTS.md) |
 | look at the data analysis | [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) |
 | compare the models | [`notebooks/02_models.ipynb`](notebooks/02_models.ipynb) |
 | see the controlled experiments | [`notebooks/03_ablations.ipynb`](notebooks/03_ablations.ipynb) |
@@ -127,6 +152,7 @@ EventFlow-deep-learning-project/
 │   ├── run_notebooks.sh       execute the notebooks in place
 │   ├── make_report_tables.py  every table in the report, from experiments/results.csv
 │   ├── make_readme_figure.py  the chart at the top of this page
+│   ├── make_result_figures.py the charts in docs/RESULTS.md
 │   ├── protocol_effect.py     what the evaluation protocol is worth
 │   ├── check_lstm_backend.py  an LSTM result that belonged to the accelerator
 │   ├── relog_lstm_cpu.py      the corrected LSTM row
@@ -143,7 +169,7 @@ EventFlow-deep-learning-project/
 ├── notebooks/                 01 data, 02 models, 03 ablations, 04 generation
 ├── reports/                   report and slides (LaTeX, PDFs, tables, figures)
 ├── tests/                     leakage and correctness tests
-├── docs/                      the initial project plan and the README chart
+├── docs/                      results gallery (RESULTS.md), charts, the initial plan
 ├── requirements.txt           pinned dependencies
 └── data/                      the assignment's CSV files (not committed)
 ```

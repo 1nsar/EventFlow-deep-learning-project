@@ -33,6 +33,7 @@ python3 scripts/push_accuracy.py 2>&1 | tee experiments/logs/push_accuracy.log
 echo "=== report tables ==="
 python3 scripts/make_report_tables.py 2>&1 | tee experiments/logs/tables.log
 python3 scripts/make_readme_figure.py
+python3 scripts/make_result_figures.py
 
 echo "=== error analysis and figures ==="
 python3 -m eventflow.analysis 2>&1 | tee experiments/logs/analysis.log
