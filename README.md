@@ -1,42 +1,153 @@
-# EventFlow — Temporal Event Prediction
+<div align="center">
 
-AI2210 group project. Given the observed history of a system, predict a probability
-distribution over the **next event** (14 classes). Scored by multiclass **log loss**,
-lower is better.
+# EventFlow
+
+### Predicting the next event in a system's history
+
+Given the events a system has produced so far, output a probability for each of the
+14 event types that could come next. Scored by multiclass **log loss** (lower is better).
+
+![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.10-EE4C2C?logo=pytorch&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.8-F7931E?logo=scikitlearn&logoColor=white)
+![Metric](https://img.shields.io/badge/metric-log%20loss-2a78d6)
+![Tests](https://img.shields.io/badge/tests-pytest-1baf7a)
+
+[Results](#results) ·
+[Where to find what](#where-to-find-what) ·
+[Quick start](#quick-start) ·
+[How it works](#how-it-works) ·
+[Reproduce](#reproducing-the-results) ·
+[Report (PDF)](reports/report.pdf) ·
+[Slides (PDF)](reports/slides.pdf)
+
+</div>
 
 ---
 
-## Headline result
+## Results
 
-| Model | Information used | Validation log loss |
-|---|---|---|
-| Uniform | — | 2.639 |
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/model_comparison_dark.png">
+  <img src="docs/img/model_comparison_light.png" alt="Validation log loss of every model, from the class prior (2.166) down to the submitted blend (1.421)" width="820">
+</picture>
+</div>
+
+<table align="center">
+<tr>
+<td align="center"><b>1.421</b><br><sub>log loss<br>held-out split</sub></td>
+<td align="center"><b>1.432 ± 0.003</b><br><sub>log loss<br>5-fold cross-validation</sub></td>
+<td align="center"><b>53.9%</b><br><sub>top-1 accuracy<br>14 classes</sub></td>
+<td align="center"><b>80.2%</b><br><sub>top-3 accuracy</sub></td>
+<td align="center"><b>1.726</b><br><sub>log loss of the<br>provided template</sub></td>
+</tr>
+</table>
+
+| Model | What it sees | Log loss |
+|---|---|---:|
+| Uniform | nothing | 2.639 |
 | Class prior | class frequencies | 2.166 |
-| Provided template (logistic regression, current row) | current event + sensors | 1.726 |
-| Smoothed n-gram, order 4 | last 4 events | 1.630 |
-| Causal Transformer, learned positions | full prefix, attention | 1.517 |
-| Gradient-boosted trees | engineered causal history features | 1.477 |
-| Recurrent model (GRU), single seed | full prefix, recurrent state | 1.456 |
-| Recurrent model (GRU), 5 seeds pooled | as above, geometric mean of 5 runs | 1.440 |
-| Causal Transformer, rotary positions, single seed | full prefix, attention by distance | 1.434 |
-| Causal Transformer, rotary positions, 5 seeds pooled | as above, geometric mean of 5 runs | 1.422 |
-| **Submitted blend** | rotary pool (0.77) + GRU pool (0.17) + trees (0.07) | **1.421** |
+| Provided template (logistic regression) | the current row and its sensors | 1.726 |
+| Smoothed n-gram, order 5 | the last 5 events | 1.630 |
+| Transformer, learned positions | the whole history, attention | 1.517 |
+| Gradient-boosted trees | hand-built summaries of the history | 1.476 |
+| GRU, one seed | the whole history, recurrent state | 1.456 |
+| GRU, 5 seeds pooled | geometric mean of 5 runs | 1.440 |
+| Transformer, rotary positions, one seed | the whole history, attention by distance | 1.434 |
+| Transformer, rotary positions, 5 seeds pooled | geometric mean of 5 runs | 1.422 |
+| **Submitted blend** | rotary pool 0.77 + GRU pool 0.17 + trees 0.07 | **1.421** |
 
-The submitted blend's 95% sequence-level bootstrap interval is [1.412, 1.431], with top-1
-accuracy 0.539 and top-3 accuracy 0.802. Two things carry the result. Replacing the
-Transformer's learned absolute positions with rotary ones moves it from the weakest
-learned model to the strongest (−0.074 at a fixed size and seed; the control is in
-`scripts/course_architectures.py`). And pooling five seeds of one architecture
-(−0.012 to −0.015) is worth more than blending different single-seed architectures
-(−0.006), so each architecture enters the blend as one pooled member.
+The 95% bootstrap interval of the submitted blend is [1.412, 1.431], resampling whole
+sequences.
 
-All validation numbers use the protocol in [Validation protocol](#validation-protocol).
-The authoritative, reproducible numbers are in `experiments/results.csv`; the report
-cites that file.
+> [!IMPORTANT]
+> **Two findings carry the result.**
+> 1. **How the Transformer is told about order.** With learned absolute positions it is
+>    the weakest learned model. With rotary positions, where attention depends on how far
+>    apart two events are, the same network is the strongest (−0.074 at a fixed size and
+>    seed). A control run isolates the change: see `scripts/course_architectures.py`.
+> 2. **Pooling seeds beats mixing architectures.** Five seeds of one model pooled are
+>    worth 0.012 to 0.015; blending different single-seed models is worth 0.006. So each
+>    architecture enters the blend as one pooled member.
+
+> [!NOTE]
+> **The sensors add nothing measurable.** The dataset ships sixteen sensor channels.
+> Adding them moves the loss by less than the same model moves between random states, and
+> adding five columns already shown to be noise moves it by just as much. The event
+> sequence is very nearly all there is.
 
 ---
 
-## Setup
+## Where to find what
+
+| I want to… | Go to |
+|---|---|
+| read the full write-up | [`reports/report.pdf`](reports/report.pdf) |
+| see the presentation | [`reports/slides.pdf`](reports/slides.pdf) |
+| look at the data analysis | [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) |
+| compare the models | [`notebooks/02_models.ipynb`](notebooks/02_models.ipynb) |
+| see the controlled experiments | [`notebooks/03_ablations.ipynb`](notebooks/03_ablations.ipynb) |
+| see the generated sequences | [`notebooks/04_generation.ipynb`](notebooks/04_generation.ipynb) |
+| read the model code | [`eventflow/models/`](eventflow/models) |
+| see how a run is fitted, calibrated and scored | [`eventflow/experiment.py`](eventflow/experiment.py) |
+| see every experiment stage | [`eventflow/run.py`](eventflow/run.py) |
+| trace a number in the report to a run | [`experiments/results.csv`](experiments/results.csv) |
+| know what each results file is | [`experiments/README.md`](experiments/README.md) |
+| check for leakage | [`tests/test_pipeline.py`](tests/test_pipeline.py) |
+| see the plan the project started from | [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) |
+
+### Repository map
+
+```text
+EventFlow-deep-learning-project/
+│
+├── eventflow/                 the Python package: everything that produces a number
+│   ├── config.py              paths, class order, column groups, protocol constants
+│   ├── data.py                loading, sequence structure, splits, evaluation masks
+│   ├── features.py            causal feature table for the tree model
+│   ├── evaluate.py            log loss, temperature scaling, calibration metrics
+│   ├── experiment.py          fit, calibrate, score and log one run
+│   ├── run.py                 experiment stages: baselines, tuning, ablations, CV, final
+│   ├── analysis.py            error analysis and its figures
+│   ├── generate.py            sequence rollouts and their diagnostics
+│   ├── final_test.py          the single evaluation on the provided test set
+│   └── models/
+│       ├── ngram.py           count-based reference
+│       ├── gbm.py             gradient-boosted trees
+│       ├── neural.py          GRU, LSTM, Transformer (learned or rotary), convolutions
+│       └── ensemble.py        seed pooling and the weighted blend
+│
+├── scripts/                   one-off studies and build helpers
+│   ├── run_all.sh             every stage, end to end
+│   ├── build_report.sh        regenerate tables, compile both PDFs
+│   ├── run_notebooks.sh       execute the notebooks in place
+│   ├── make_report_tables.py  every table in the report, from experiments/results.csv
+│   ├── make_readme_figure.py  the chart at the top of this page
+│   ├── protocol_effect.py     what the evaluation protocol is worth
+│   ├── check_lstm_backend.py  an LSTM result that belonged to the accelerator
+│   ├── relog_lstm_cpu.py      the corrected LSTM row
+│   ├── course_architectures.py  convolutions, and rotary positions for the Transformer
+│   ├── feature_audit.py       six further feature groups against the noise floor
+│   ├── push_accuracy.py       larger recurrent models, a local cache, seed pooling
+│   └── data_ceiling.py        how predictable the next event is at all
+│
+├── experiments/               what the runs produced (see experiments/README.md)
+│   ├── results.csv            one row per run: the source of every reported number
+│   ├── selected_config.json   the frozen configuration of the submitted model
+│   └── logs/                  console output of each stage
+│
+├── notebooks/                 01 data, 02 models, 03 ablations, 04 generation
+├── reports/                   report and slides (LaTeX, PDFs, tables, figures)
+├── tests/                     leakage and correctness tests
+├── docs/                      the initial project plan and the README chart
+├── requirements.txt           pinned dependencies
+└── data/                      the assignment's CSV files (not committed)
+```
+
+---
+
+## Quick start
 
 Requires Python 3.11.
 
@@ -46,242 +157,233 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Place the three files distributed with the assignment in `data/`:
+Put the three files distributed with the assignment in `data/`:
 
-```
+```text
 data/eventflow_train.csv
 data/eventflow_test.csv
 data/eventflow_test_labels.csv
 ```
 
-They are deliberately not committed (`eventflow_train.csv` is 419 MB). On first load the
-training CSV is converted to a parquet cache under `data/cache/`, which makes every later
-run about twenty times faster.
+They are not committed (`eventflow_train.csv` is 419 MB). On first load the training CSV
+is converted to a parquet cache under `data/cache/`, which makes every later run about
+twenty times faster.
 
----
-
-## Reproducing the results
-
-Everything, end to end:
-
-```bash
-bash scripts/run_all.sh
-```
-
-That runs the stages below in order and writes a log per stage to `experiments/logs/`.
-Expect several hours on a laptop. Individual stages can be run on their own:
-
-```bash
-PYTHONPATH=. python3 -m eventflow.run --stage baselines   # trivial + count-based references
-PYTHONPATH=. python3 -m eventflow.run --stage models      # the three main approaches
-PYTHONPATH=. python3 -m eventflow.run --stage tune        # hyperparameter sweeps
-PYTHONPATH=. python3 -m eventflow.run --stage select      # freeze the chosen configuration
-PYTHONPATH=. python3 -m eventflow.run --stage noise       # measure the noise floor
-PYTHONPATH=. python3 -m eventflow.run --stage ablations   # one-factor-at-a-time studies
-PYTHONPATH=. python3 -m eventflow.run --stage seeds       # seed variance
-PYTHONPATH=. python3 -m eventflow.run --stage cv          # 5-fold CV + ensemble
-PYTHONPATH=. python3 -m eventflow.run --stage final       # fit and score the submitted model
-PYTHONPATH=. python3 -m eventflow.run --stage summary     # aggregate experiments/results.csv
-
-PYTHONPATH=. python3 -m eventflow.analysis                # error analysis + report figures
-PYTHONPATH=. python3 -m eventflow.generate                # generative rollouts + diagnostics
-```
-
-Run `--stage noise` before reading any ablation: it refits one configuration under
-several random states and prints the size of difference that is *not* interpretable.
-Every delta in the report is quoted against it.
-
-The report and slides are rebuilt from the logged numbers — no figure in them is typed
-by hand:
-
-```bash
-bash scripts/build_report.sh    # regenerate tables, compile both PDFs (needs tectonic)
-bash scripts/run_notebooks.sh   # execute the four notebooks in place
-```
-
-### The test set is evaluated once
-
-`run_all.sh` deliberately does **not** touch the test set. Scoring it a second time, after
-seeing the first result, would let it influence the final model. Run it by hand, once,
-when the model is frozen:
-
-```bash
-PYTHONPATH=. python3 -m eventflow.final_test
-```
-
-It reads `experiments/selected_config.json` -- written by the `select` and `final`
-stages -- so the model reported on the test set is exactly the one the validation
-experiments chose, and it refuses to overwrite an existing
-`experiments/final_test_results.json`.
-
-Because that run happens exactly once, the same code path can be rehearsed first on a
-pseudo test set carved out of the training file. The rehearsal may be repeated freely and
-never reads the provided test files:
-
-```bash
-PYTHONPATH=. python3 -m eventflow.final_test --dry-run
-```
-
-Tests, including the leakage checks:
+Check that the pipeline is sound:
 
 ```bash
 PYTHONPATH=. python3 -m pytest tests -q
 ```
 
-Hardware: the deep models train on Apple Silicon (MPS), CUDA, or CPU — selected
-automatically. One epoch over all 6,500 sequences takes roughly 8 s (Transformer) or
-16 s (GRU) on an M4 Max; no cluster is needed.
-
 ---
 
-## Validation protocol
+## How it works
 
-This is the part that makes every comparison in the report meaningful.
+```mermaid
+flowchart LR
+    A[("Training CSV<br/>6,500 histories<br/>1.2M events")] --> B["Split by sequence<br/>fit / inner / val"]
+    B --> C1["Event tokens,<br/>gaps, severity"]
+    B --> C2["Causal feature table"]
+    C1 --> M1["GRU / LSTM"]
+    C1 --> M2["Transformer<br/>learned positions"]
+    C1 --> M3["Transformer<br/>rotary positions"]
+    C2 --> M4["Gradient-boosted<br/>trees"]
+    B --> M5["Smoothed n-gram"]
+    M1 --> P["Pool seeds,<br/>calibrate"]
+    M2 --> P
+    M3 --> P
+    M4 --> E["Weighted blend"]
+    M5 --> E
+    P --> E
+    E --> R1["Validation and<br/>5-fold CV"]
+    E --> R2["Test set,<br/>scored once"]
+    M1 --> G["Sequence generation<br/>and diagnostics"]
 
-1. **Split by sequence, never by row.** A system's history appears in exactly one of the
-   fitting and scoring halves, so local context cannot leak across the split.
-2. **Score only the positions the test set asks about.** Test prefixes are 90–250 events
-   long, so validation scores only predictions of events at index ≥ 90
-   (`MIN_EVAL_POS` in `eventflow/config.py`). Scoring every position instead — as the
-   provided template does — mixes in much harder early positions and produces numbers
-   that are not comparable to the test score.
-3. **Four-way split.** `fit` trains the model; `inner` is held back and then split in
-   half, one half for early stopping and the other for the calibration temperature and
-   the ensemble weights; `val` produces the reported number. Splitting `inner` matters:
-   fitting the temperature on the same rows that chose the stopping epoch makes a model
-   look better calibrated than it is, and would tilt the ensemble weights towards the
-   deep members, whose predictions on those rows are not genuinely out of sample.
-4. **Five-fold cross-validation** (`--stage cv`) for the final model comparison, with the
-   same protocol inside each fold.
-5. **Everything fitted is fitted inside the fold**: n-gram counts, class priors, gap
-   quantile edges, log-gap normalisation, early stopping, calibration temperature,
-   ensemble weights.
-6. **Early stopping is also at sequence level.** scikit-learn's `validation_fraction`
-   splits rows, and consecutive rows of one sequence differ only by a one-step shift of
-   the lag features, so its internal validation rows are near-duplicates of its training
-   rows. The gradient-boosting model is therefore given an explicit, sequence-disjoint
-   validation set through `X_val`/`y_val`.
-
-`tests/test_pipeline.py` enforces these points. `test_features_are_causal` corrupts the
-second half of **every** sequence -- events, severity, timestamps and all sixteen sensors
--- and asserts that every earlier row's features are bit-identical;
-`test_no_sequence_sees_an_earlier_sequence` randomises the first three sequences entirely
-and checks every row of later ones. `tests/test_neural.py` guards two bugs that would
-otherwise fail silently: a prediction cache that must be keyed on the dataset rather than
-its size, and batched generation that must not let one prefix change another's
-continuation. `tests/test_generation.py` verifies that the order-sensitive diagnostics
-really do respond to ordering and not just to event frequency.
-
----
-
-## Repository layout
-
-```
-eventflow/
-  config.py        paths, class order, column groups, protocol constants
-  data.py          loading, sequence structure, splits, evaluation masks
-  features.py      causal feature construction (FeatureSpec switches each group)
-  evaluate.py      log loss, temperature scaling, calibration and error metrics
-  experiment.py    uniform fit/calibrate/score/record harness
-  run.py           experiment stages (baselines, models, tune, ablations, cv)
-  analysis.py      error analysis and report figures
-  generate.py      autoregressive rollouts and the five generative diagnostics
-  final_test.py    the single evaluation on the provided test set
-  models/
-    ngram.py       hierarchical smoothed backoff n-gram (count-based reference)
-    gbm.py         gradient-boosted trees on engineered features (classical)
-    neural.py      GRU / LSTM / causal Transformer / dilated convolutions (deep), plus generation
-    ensemble.py    weighted log-probability blend
-experiments/
-  results.csv                 every run: name, fold, seed, metrics, config
-  logs/                       stage logs
-  generation_diagnostics.csv  generative analysis table
-  error_*.csv                 error-analysis tables
-notebooks/      01_eda, 02_models, 03_ablations, 04_generation
-reports/        report sources and figures
-scripts/
-  run_all.sh            every experiment stage, end to end
-  build_report.sh       regenerate report tables and compile both PDFs
-  run_notebooks.sh      execute the notebooks in place
-  make_report_tables.py every table in the report, built from experiments/results.csv
-  protocol_effect.py    what the evaluation protocol is worth, in nats
-  check_lstm_backend.py MPS vs CPU for the LSTM (an accelerator artefact we hit)
-  relog_lstm_cpu.py     the corrected LSTM architecture row
-  course_architectures.py  convolutions, and rotary positions for the Transformer
-  data_ceiling.py       how predictable the next event is at all (Fano bound, matched-row controls)
-  feature_audit.py      six candidate feature groups against the measured noise floor
-  push_accuracy.py      larger recurrent models, a sequence-local cache, seed pooling
-tests/          pipeline and leakage tests
+    classDef data fill:#e8f1fc,stroke:#2a78d6,color:#0b0b0b
+    classDef model fill:#fdeee7,stroke:#eb6834,color:#0b0b0b
+    classDef blend fill:#e4f6ef,stroke:#1baf7a,color:#0b0b0b
+    classDef out fill:#efecfb,stroke:#6250d6,color:#0b0b0b
+    class A,B,C1,C2 data
+    class M1,M2,M3,M4,M5 model
+    class P,E blend
+    class R1,R2,G out
 ```
 
----
+### The models
 
-## Modelling approaches
-
-Three genuinely different approaches, as required, plus a count-based reference and an
-ensemble:
-
-- **n-gram with hierarchical Dirichlet backoff** — the count-based floor. No learned
-  parameters beyond the counts. Saturates at order 4–5.
-- **Gradient-boosted trees** (classical) — sees the history only through features we
-  designed: the last 16 events, cumulative class frequencies, exponentially-decayed class
-  counts at two half-lives, events and time since each class last occurred, run length,
-  gap statistics, position and severity.
-- **GRU / LSTM** (deep) — compresses the whole prefix into a recurrent state and learns
-  its own summaries from raw event tokens.
-- **Causal Transformer** (deep) — attends over the whole prefix instead of compressing it.
-  Run with learned absolute positions and with rotary positions; the second is the
-  strongest single model and carries most of the submitted blend.
-- **Dilated causal convolutions** (deep) — a third way to summarise the prefix, used in the
-  architecture ablation only.
+| Model | Kind | How it uses the history |
+|---|---|---|
+| Smoothed n-gram | count-based reference | counts over the last *k* events with Dirichlet backoff; saturates at order 4–5 |
+| Gradient-boosted trees | classical | only through features we designed: the last 16 events, cumulative and decayed class counts, time since each class, run length, gap statistics, position, severity |
+| GRU / LSTM | deep | compresses the whole history into a recurrent state |
+| Transformer | deep | attends over the whole history; run with learned absolute positions and with rotary positions |
+| Dilated causal convolutions | deep | a fixed window that doubles with every block; used in the architecture ablation only |
 
 All parameters are trained from scratch on the training data. There are no pretrained
-weights, embeddings or external models anywhere in the repository, as required by §8.2 of
-the brief.
+weights, embeddings or external models anywhere in the repository.
 
-### What the data turned out to be
+### Validation protocol
 
-The exploratory analysis (`notebooks/01_eda.ipynb`) drives the feature design:
+This is what makes the comparisons meaningful.
 
-- `subsystem` is a **deterministic function** of `event_type` and carries no extra
+1. **Split by sequence, never by row.** A system's history is entirely on one side of the
+   split.
+2. **Score only the positions the test set asks about.** Test histories are 90–250 events
+   long, so validation scores predictions at index ≥ 90 (`MIN_EVAL_POS` in
+   `eventflow/config.py`). Scoring every position, as the provided template does, gives
+   numbers that are not comparable to the test score.
+3. **Keep the reported split untouched.** `fit` trains the model. `inner` is held back and
+   halved: one half for early stopping, the other for the calibration temperature and the
+   blend weights. `val` produces the reported number.
+4. **Five-fold cross-validation** for the final comparison, with the same protocol inside
+   each fold.
+5. **Everything fitted is fitted inside the fold**: counts, class priors, gap quantiles,
+   normalisation, early stopping, temperature, blend weights.
+
+<details>
+<summary><b>Why early stopping is at sequence level, and what the tests enforce</b></summary>
+
+<br>
+
+scikit-learn's `validation_fraction` splits rows, and consecutive rows of one sequence
+differ only by a one-step shift of the lag features, so its internal validation rows are
+near-duplicates of its training rows. The tree model is therefore given an explicit,
+sequence-disjoint validation set.
+
+Splitting `inner` in half matters too: fitting the temperature on the same rows that chose
+the stopping epoch makes a model look better calibrated than it is, and would tilt the
+blend towards the deep members.
+
+The tests check these points:
+
+- `test_features_are_causal` rewrites the second half of every sequence (events,
+  severity, timestamps and all sixteen sensors) and asserts that every earlier row's
+  features are unchanged.
+- `test_sequence_networks_do_not_look_ahead` does the same for every network.
+- `test_no_sequence_sees_an_earlier_sequence` randomises the first three sequences and
+  checks every row of the later ones.
+- `tests/test_neural.py` guards a prediction cache and batched generation.
+- `tests/test_generation.py` checks that the order-sensitive diagnostics respond to
+  ordering and not only to event frequency.
+
+</details>
+
+<details>
+<summary><b>What the data turned out to be</b></summary>
+
+<br>
+
+The exploratory analysis in `notebooks/01_eda.ipynb` drives the feature design:
+
+- `subsystem` is a deterministic function of `event_type` and carries no extra
   information.
 - `device_family` and `firmware_channel` are constant within a sequence; `shift_code` and
   `operator_group` are sticky random walks. All four have mutual information below
   0.002 nats with the next event.
-- `telemetry_ch_1..4` and `ambient_index` are **decoys** (MI ≈ 0.0001–0.0012, zero
-  correlation with anything else).
+- `telemetry_ch_1..4` and `ambient_index` are decoys (mutual information 0.0001–0.0012,
+  no correlation with anything else).
 - Four sensor pairs are strongly redundant (|r| = 0.60–0.80).
-- For every sensor, MI with the *current* event is at least as large as MI with the
-  *next* event: the sensors largely re-encode what is already known.
-- Missing values are MCAR (~1.5% per column) and carry no signal.
+- For every sensor, mutual information with the *current* event is at least as large as
+  with the *next* one: the sensors largely re-encode what is already known.
+- Missing values are missing completely at random (about 1.5% per column).
 
-Sensors are therefore **off by default** in `FeatureSpec` and kept only as an ablation
-arm. Switching them back on moves validation loss by less than the same model moves
-between random states, and adding the five columns identified above as decoys moves it by
-the same amount — which is the control that shows the sensor "gain" is noise. Both arms,
-and the measured noise floor (`--stage noise`), are in the experiment log.
+Sensors are therefore off by default in `FeatureSpec` and kept only as an ablation arm.
+
+</details>
 
 ---
 
-## Experiment log
+## Reproducing the results
+
+Everything, end to end (several hours on a laptop):
+
+```bash
+bash scripts/run_all.sh
+```
+
+Each stage writes a log to `experiments/logs/` and appends its runs to
+`experiments/results.csv`. Stages can also be run one at a time:
+
+| Stage | Command | What it does |
+|---|---|---|
+| baselines | `python3 -m eventflow.run --stage baselines` | trivial and count-based references |
+| models | `python3 -m eventflow.run --stage models` | the main approaches, one run each |
+| tune | `python3 -m eventflow.run --stage tune` | hyperparameter sweeps |
+| select | `python3 -m eventflow.run --stage select` | freeze the chosen configuration |
+| noise | `python3 -m eventflow.run --stage noise` | measure the noise floor |
+| ablations | `python3 -m eventflow.run --stage ablations` | one-factor-at-a-time studies |
+| seeds | `python3 -m eventflow.run --stage seeds` | seed-to-seed spread |
+| cv | `python3 -m eventflow.run --stage cv` | 5-fold cross-validation and the ensemble |
+| final | `python3 -m eventflow.run --stage final` | fit and score the submitted model |
+| summary | `python3 -m eventflow.run --stage summary` | aggregate the results log |
+| error analysis | `python3 -m eventflow.analysis` | error tables and figures |
+| generation | `python3 -m eventflow.generate` | rollouts and their diagnostics |
+
+Prefix each command with `PYTHONPATH=.` when running from the repository root.
+
+> [!TIP]
+> Run `--stage noise` before reading any ablation. It refits one configuration under
+> several random states and prints the size of difference that is not interpretable:
+> about 0.0016 for the tree model and 0.006 for the deep models.
+
+The report and slides are rebuilt from the logged numbers, so no table in them is typed by
+hand:
+
+```bash
+bash scripts/build_report.sh
+```
+
+```bash
+bash scripts/run_notebooks.sh
+```
+
+`build_report.sh` needs `tectonic` to compile the PDFs.
+
+### The test set is evaluated once
+
+`run_all.sh` does not touch the test set. Scoring it a second time, after seeing the first
+result, would let it influence the final model. Run it by hand, once, when the model is
+frozen:
+
+```bash
+PYTHONPATH=. python3 -m eventflow.final_test
+```
+
+It reads `experiments/selected_config.json`, so the model scored on the test set is the
+one the validation experiments chose, and it refuses to overwrite an existing
+`experiments/final_test_results.json`.
+
+The same code path can be rehearsed first, as often as needed, on a pseudo test set carved
+out of the training file. The rehearsal never reads the provided test files:
+
+```bash
+PYTHONPATH=. python3 -m eventflow.final_test --dry-run
+```
+
+<details>
+<summary><b>Hardware and the experiment log</b></summary>
+
+<br>
+
+The deep models train on Apple Silicon (MPS), CUDA or CPU, selected automatically. One
+epoch over all 6,500 sequences takes roughly 8 s (Transformer) or 16 s (GRU) on an M4 Max;
+no cluster is needed.
 
 `experiments/results.csv` has one row per run:
 
-| column | meaning |
+| Column | Meaning |
 |---|---|
-| `name` | experiment identifier (e.g. `A1_trf_ctx8`) |
+| `name` | experiment identifier, for example `A1_trf_ctx8` |
 | `model`, `fold`, `seed` | what was run, where, with which seed |
-| `log_loss` | headline number, after temperature calibration |
+| `log_loss` | the headline number, after temperature calibration |
 | `log_loss_raw` | before calibration |
 | `temperature` | calibration temperature fitted on the inner split |
 | `accuracy`, `top3_accuracy`, `ece` | secondary metrics |
 | `fit_seconds`, `config`, `timestamp` | cost and exact configuration |
 | `device`, `code_version` | hardware and git revision that produced the row |
 
-Log losses are not bit-identical across hardware backends (MPS, CUDA, CPU), so a result
-is only reproducible together with its `device`; `code_version` ties each row to the
-revision that produced it, so re-running a stage after a change cannot silently blend old
-and new runs into one average. Rows produced before the first commit existed carry
-`nogit-dirty` in that column; every row from then on carries a real short revision.
+Log losses are not bit-identical across hardware backends, so a result is reproducible
+together with its `device`. Rows produced before the first commit existed carry
+`nogit-dirty` in `code_version`.
 
-Every number quoted in the report can be traced to a row in this file.
+</details>
