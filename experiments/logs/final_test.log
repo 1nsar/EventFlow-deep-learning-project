@@ -1,0 +1,30 @@
+using selected configuration: {"ngram_order": 5, "ngram_alpha": 100.0, "gbm_lr": 0.03, "gbm_leaves": 63, "gbm_max_iter": 600, "gru": {"kind": "gru", "d_model": 128, "n_layers": 2, "dropout": 0.15}, "transformer": {"kind": "transformer", "d_model": 192, "n_layers": 6, "lr": 0.001, "max_epochs": 60}, "rotary": {"kind": "transformer", "pos_encoding": "rotary", "d_model": 128, "n_layers": 4, "lr": 0.001, "max_epochs": 60}, "final": {"gru_seeds": [2210, 7, 1234, 99, 404], "trf_seeds": [2210, 7, 1234], "gbm_rows": "all", "weights": {"ngram": 0.0, "gbm": 0.0659, "gru": 0.1682, "transformer": 0.0, "rotary": 0.7659}, "rotary_seeds": [2210, 7, 1234, 99, 404]}}
+train 6500 sequences / test 900 sequences
+
+refitting the final members on 5850 training sequences
+  gru seed 2210: early-stopping log loss 1.4514, T=1.022
+  gru seed 7: early-stopping log loss 1.4495, T=1.016
+  gru seed 1234: early-stopping log loss 1.4528, T=1.000
+  gru seed 99: early-stopping log loss 1.4495, T=1.029
+  gru seed 404: early-stopping log loss 1.4494, T=1.024
+eventflow/models/neural.py:284: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.body = nn.TransformerEncoder(layer, cfg.n_layers)
+  transformer seed 2210: early-stopping log loss 1.4961, T=1.059
+  transformer seed 7: early-stopping log loss 1.4979, T=1.033
+  transformer seed 1234: early-stopping log loss 1.5012, T=1.002
+  rotary seed 2210: early-stopping log loss 1.4309, T=1.026
+  rotary seed 7: early-stopping log loss 1.4296, T=1.036
+  rotary seed 1234: early-stopping log loss 1.4313, T=1.033
+  rotary seed 99: early-stopping log loss 1.4307, T=1.035
+  rotary seed 404: early-stopping log loss 1.4273, T=1.010
+
+=== TEST RESULTS ===
+            log_loss accuracy top3_accuracy temperature                     seeds                                                                             weights n_eval
+ngram        1.65301  0.50667          0.73      1.0192                       NaN                                                                                 NaN    NaN
+gbm           1.4748  0.56444       0.79111      0.9975                       NaN                                                                                 NaN    NaN
+gru          1.45978  0.54889       0.79111         NaN  [2210, 7, 1234, 99, 404]                                                                                 NaN    NaN
+transformer  1.49722  0.53889       0.77444         NaN           [2210, 7, 1234]                                                                                 NaN    NaN
+rotary       1.44072     0.55       0.80111         NaN  [2210, 7, 1234, 99, 404]                                                                                 NaN    NaN
+ensemble     1.43984  0.55778       0.80222         NaN                       NaN  {'ngram': 0.0, 'gbm': 0.0298, 'gru': 0.1906, 'transformer': 0.0, 'rotary': 0.7796}    900
+
+written to experiments/final_test_results.json
