@@ -15,6 +15,8 @@ from eventflow.generate import (
     duplicate_rate,
     js_divergence,
     ks_distance,
+    lag_pair_js,
+    matched_unique_ratio,
     nearest_neighbour_overlap,
     ngram_js,
     run_length_js,
@@ -96,3 +98,28 @@ def test_ks_distance():
 def test_burst_lengths():
     assert list(burst_lengths([np.array([1, 1, 1, 2, 2, 3])])) == [3.0, 2.0, 1.0]
     assert list(burst_lengths([np.array([5])])) == [1.0]
+
+
+def test_lag_pairs_see_structure_ten_steps_apart():
+    """Identical corpora score zero; a period-10 pattern is told from noise."""
+    rng = np.random.default_rng(2)
+    iid = [rng.integers(0, N_CLASSES, 50) for _ in range(200)]
+    assert lag_pair_js(iid, [s.copy() for s in iid], 10) == pytest.approx(0.0, abs=1e-9)
+    # Every event equals the one ten steps earlier: same event frequencies as
+    # the iid corpus, completely different relation at lag 10.
+    periodic = [np.tile(rng.integers(0, N_CLASSES, 10), 5) for _ in range(200)]
+    assert ngram_js(iid, periodic, 1) < 0.02
+    assert lag_pair_js(iid, periodic, 10) > 0.5
+
+
+def test_unique_ratio_is_compared_at_the_size_of_the_real_corpus():
+    """Pooling twenty samples per prefix must not make a generator look less
+    diverse than data drawn from the very same process."""
+    rng = np.random.default_rng(4)
+    real = [rng.integers(0, 4, 50) for _ in range(100)]
+    rollouts = rng.integers(0, 4, (100, 20, 50))
+    target = unique_ngram_ratio(real, 4)
+    pooled = unique_ngram_ratio([row for block in rollouts for row in block], 4)
+    matched = matched_unique_ratio(rollouts, 4)
+    assert matched == pytest.approx(target, abs=0.01)
+    assert pooled < 0.2 * target

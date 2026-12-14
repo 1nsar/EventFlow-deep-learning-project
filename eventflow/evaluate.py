@@ -27,9 +27,9 @@ def top_k_accuracy(probs: np.ndarray, y: np.ndarray, k: int = 3) -> float:
 def fit_temperature(probs: np.ndarray, y: np.ndarray) -> float:
     """Fit a single temperature on held-out probabilities by golden-section search.
 
-    Dividing the logits by T > 1 softens the distribution. Log loss is convex in
-    log T for a fixed set of logits, so a 1-D search is enough and is far more
-    robust than a gradient optimiser here.
+    Dividing the logits by T > 1 softens the distribution. For a fixed set of
+    logits, log loss is convex in 1/T, so it has a single minimum in log T and
+    a 1-D search is enough; it is far more robust than a gradient optimiser.
 
     Must be fitted on data that was not used to fit the model and not used to
     report the final number -- in this project, the inner split.

@@ -214,7 +214,9 @@ def holdout_split(
     Returns boolean masks (fit, inner, val) over sequences.
 
     `inner` is a slice of the training half held back for early stopping and
-    probability calibration, so that `val` stays untouched by model selection.
+    probability calibration, so that nothing is fitted on `val`. The sweeps do
+    compare candidates on `val`, so a selected configuration's score there is
+    slightly optimistic; cross-validation and the test set measure by how much.
     """
     rng = np.random.default_rng(seed)
     order = rng.permutation(n_seq)

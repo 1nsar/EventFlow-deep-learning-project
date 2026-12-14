@@ -34,8 +34,7 @@ from .evaluate import (
     per_class_log_loss,
     reliability_curve,
 )
-from .features import SPECS
-from .models import GBMModel, NeuralConfig, NeuralModel, NGramModel
+from .models import NeuralConfig, NeuralModel, NGramModel
 
 plt.rcParams.update({
     "figure.dpi": 140, "savefig.dpi": 160, "font.size": 9,
@@ -61,6 +60,11 @@ def main() -> None:
     key = "rotary" if "rotary" in sel else "gru"
     print(f"fitting the models used for the analysis: {key} {sel[key]}, "
           f"n-gram order {sel['ngram_order']} alpha {sel['ngram_alpha']}")
+    # Unlike `run_experiment`, which stops on one half of `inner` and calibrates
+    # on the other, this single model uses the whole of `inner` for both. The
+    # two agree to the fifth decimal (1.43443 here, 1.43444 for the same
+    # configuration and seed in results.csv), so the analysis describes the
+    # logged model.
     model = NeuralModel(NeuralConfig(**sel[key])).fit(dataset, fit, inner, verbose=False)
     ngram = NGramModel(sel["ngram_order"], sel["ngram_alpha"]).fit(
         dataset, dataset.train_mask(fit))
@@ -103,10 +107,14 @@ def main() -> None:
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.6))
     order = per_class_df["class"].tolist()
     ax[0].barh(order[::-1], per_class_df["log_loss"][::-1], color="#4C72B0")
-    ax[0].set_xlabel("log loss"); ax[0].set_title("Error by true next event")
+    ax[0].set_xlabel("log loss")
+    ax[0].set_title("Error by true next event")
     ax[1].barh(order[::-1], per_class_df["share_of_total_loss"][::-1], color="#C44E52")
-    ax[1].set_xlabel("share of total loss"); ax[1].set_title("Where the loss is concentrated")
-    fig.tight_layout(); fig.savefig(C.FIGURE_DIR / "error_per_class.png"); plt.close(fig)
+    ax[1].set_xlabel("share of total loss")
+    ax[1].set_title("Where the loss is concentrated")
+    fig.tight_layout()
+    fig.savefig(C.FIGURE_DIR / "error_per_class.png")
+    plt.close(fig)
 
     # ------------------------------------------------- loss vs prefix size --
     prefix = dataset.pos[val_rows] + 1
@@ -119,10 +127,15 @@ def main() -> None:
     ax.plot(xs, [by_prefix_ngram[b]["log_loss"] for b in xs], "s--", label=f"order-{sel['ngram_order']} n-gram")
     labels = [f"{90+20*b}-{109+20*b}" for b in xs]
     labels[-1] = f"{90+20*xs[-1]}+"      # the last bucket is clipped, so it is open-ended
-    ax.set_xticks(xs); ax.set_xticklabels(labels, rotation=45, ha="right")
-    ax.set_xlabel("prefix length"); ax.set_ylabel("log loss"); ax.legend()
+    ax.set_xticks(xs)
+    ax.set_xticklabels(labels, rotation=45, ha="right")
+    ax.set_xlabel("prefix length")
+    ax.set_ylabel("log loss")
+    ax.legend()
     ax.set_title("Does more history help?")
-    fig.tight_layout(); fig.savefig(C.FIGURE_DIR / "error_vs_prefix.png"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(C.FIGURE_DIR / "error_vs_prefix.png")
+    plt.close(fig)
     print("\nlog loss by prefix length:")
     for b in xs:
         tag = f"{90+20*b:3d}+   " if b == xs[-1] else f"{90+20*b:3d}-{109+20*b:3d}"
@@ -145,23 +158,31 @@ def main() -> None:
     for _, r in cur_df.iterrows():
         ax.annotate(r["current_event"][:14], (r["p_repeat"], r["log_loss"]),
                     fontsize=6, xytext=(3, 2), textcoords="offset points")
-    ax.set_xlabel("P(next event repeats the current one)"); ax.set_ylabel("log loss")
+    ax.set_xlabel("P(next event repeats the current one)")
+    ax.set_ylabel("log loss")
     ax.set_title("Sticky states are easy, transitions are not")
-    fig.tight_layout(); fig.savefig(C.FIGURE_DIR / "error_by_current_event.png"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(C.FIGURE_DIR / "error_by_current_event.png")
+    plt.close(fig)
 
     # ------------------------------------------------------- confusion -----
     cm = confusion(p, y)
     cmn = cm / np.maximum(cm.sum(1, keepdims=True), 1)
     fig, ax = plt.subplots(figsize=(6.4, 5.4))
     im = ax.imshow(cmn, cmap="Blues", vmin=0, vmax=1)
-    ax.set_xticks(range(C.N_CLASSES)); ax.set_yticks(range(C.N_CLASSES))
+    ax.set_xticks(range(C.N_CLASSES))
+    ax.set_yticks(range(C.N_CLASSES))
     short = [c[:16] for c in C.EVENT_CLASSES]
     ax.set_xticklabels(short, rotation=90, fontsize=6)
     ax.set_yticklabels(short, fontsize=6)
-    ax.set_xlabel("predicted (top-1)"); ax.set_ylabel("true next event")
-    ax.set_title("Top-1 confusion, row-normalised"); ax.grid(False)
+    ax.set_xlabel("predicted (top-1)")
+    ax.set_ylabel("true next event")
+    ax.set_title("Top-1 confusion, row-normalised")
+    ax.grid(False)
     fig.colorbar(im, fraction=0.046)
-    fig.tight_layout(); fig.savefig(C.FIGURE_DIR / "confusion.png"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(C.FIGURE_DIR / "confusion.png")
+    plt.close(fig)
     np.savetxt(C.RESULTS_CSV.parent / "confusion_matrix.csv", cm, fmt="%d", delimiter=",")
 
     never = [C.EVENT_CLASSES[k] for k in range(C.N_CLASSES) if cm[:, k].sum() == 0]
@@ -173,9 +194,13 @@ def main() -> None:
         xs_, ys_, _ = reliability_curve(probs, y)
         ax.plot(xs_, ys_, "o-", label=label, ms=4)
     ax.plot([0, 1], [0, 1], "k--", lw=0.8, label="perfect")
-    ax.set_xlabel("confidence"); ax.set_ylabel("accuracy"); ax.legend()
+    ax.set_xlabel("confidence")
+    ax.set_ylabel("accuracy")
+    ax.legend()
     ax.set_title("Reliability")
-    fig.tight_layout(); fig.savefig(C.FIGURE_DIR / "reliability.png"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(C.FIGURE_DIR / "reliability.png")
+    plt.close(fig)
 
     # ------------------------------------------- head-to-head vs n-gram ----
     d_model = -np.log(np.clip(p[np.arange(len(y)), y], 1e-15, None))
@@ -189,7 +214,7 @@ def main() -> None:
     wins.to_csv(C.RESULTS_CSV.parent / "model_vs_ngram.csv")
 
     (C.RESULTS_CSV.parent / "error_analysis_summary.json").write_text(json.dumps(summary, indent=2))
-    print(f"\nfigures written to {C.FIGURE_DIR}")
+    print(f"\nfigures written to {C.rel(C.FIGURE_DIR)}")
 
 
 if __name__ == "__main__":

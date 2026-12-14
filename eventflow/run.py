@@ -2,12 +2,18 @@
 
     python -m eventflow.run --stage baselines
     python -m eventflow.run --stage models
+    python -m eventflow.run --stage tune
+    python -m eventflow.run --stage select
+    python -m eventflow.run --stage noise
     python -m eventflow.run --stage ablations
+    python -m eventflow.run --stage seeds
     python -m eventflow.run --stage cv
-    python -m eventflow.run --stage test
+    python -m eventflow.run --stage final
 
-Every stage appends to `experiments/results.csv`. Stages are independent and
-can be re-run; `scripts/run_all.sh` runs them in order.
+Every stage appends to `experiments/results.csv` and can be re-run, but they
+are not independent: `select` reads the rows `tune` wrote, and `cv` and `final`
+read the configuration `select` froze. `scripts/run_all.sh` runs them in the
+order they need. The test set is scored by `eventflow.final_test`, not here.
 """
 from __future__ import annotations
 
@@ -21,13 +27,16 @@ import numpy as np
 from . import config as C
 from . import data as D
 from .experiment import run_experiment, summarise
-from .features import SPECS, FeatureSpec
+from .features import SPECS
 from .models import GBMModel, NeuralConfig, NeuralModel, NGramModel
 
 
 # Rows used to fit the gradient-boosting model in the sweeps. Full data is
 # used once, in `stage_models`, to measure what the subsample costs.
 GBM_SAMPLE = 400_000
+
+# Smoothing strengths tried for each n-gram order; the winner is picked on `inner`.
+NGRAM_ALPHAS = (1, 3, 10, 30, 100, 300, 1000, 3000)
 
 
 def _split(dataset, seed=C.RANDOM_STATE):
@@ -64,7 +73,7 @@ def stage_baselines(dataset) -> None:
     for order in range(1, 6):
         best = (float("inf"), None)
         inner_rows = np.flatnonzero(dataset.eval_mask(inner))
-        for alpha in (1, 3, 10, 30, 100, 300, 1000, 3000):
+        for alpha in NGRAM_ALPHAS:
             m = NGramModel(order, float(alpha)).fit(dataset, dataset.train_mask(fit))
             s = log_loss(m.predict_proba(dataset, inner_rows), dataset.target[inner_rows])
             if s < best[0]:
@@ -115,7 +124,8 @@ def stage_baselines(dataset) -> None:
     p_inner = pipe.predict_proba(frame.iloc[inner_rows_t][cat + num])
     pi = np.zeros((len(inner_rows_t), C.N_CLASSES))
     pi[:, pipe.named_steps["model"].classes_.astype(int)] = p_inner
-    pi = np.clip(pi, 1e-12, None); pi /= pi.sum(1, keepdims=True)
+    pi = np.clip(pi, 1e-12, None)
+    pi /= pi.sum(1, keepdims=True)
     temp = fit_temperature(pi, dataset.target[inner_rows_t])
     p_cal = apply_temperature(p, temp)
     secs = time.time() - t0
@@ -500,7 +510,9 @@ def stage_select(dataset=None) -> None:
 
     path = C.RESULTS_CSV.parent / "selected_config.json"
     path.write_text(_json.dumps(selected, indent=2))
-    print(f"\nwrote {path}")
+    print(f"\nwrote {C.rel(path)}")
+    print("  this file no longer has the seeds and blend weights of the submitted "
+          "model:\n  run --stage final before the test evaluation")
 
 
 
@@ -525,8 +537,10 @@ def stage_final(dataset, gru_seeds=(2210, 7, 1234, 99, 404),
     fits the blend weights over those pooled members.
 
     Everything is fitted on the same `fit` sequences, the blend weights on the
-    calibration half of `inner`, and the number is reported on `val`, which no
-    part of the procedure has touched.
+    calibration half of `inner`, and the number is reported on `val`. No
+    parameter, stopping epoch, temperature or blend weight is fitted on `val`;
+    the hyperparameters, though, were chosen by the sweeps on that same split,
+    which is the optimism the report quantifies with cross-validation.
     """
     from .evaluate import (
         accuracy,
@@ -655,8 +669,9 @@ def stage_noise(dataset, states=(2210, 7, 1234, 99)) -> None:
 
     The deep models get their error bars from the `seeds` stage. The boosting
     model is deterministic given its data, but it is fitted on a random
-    subsample of the rows and samples features at each split, so it has a
-    run-to-run spread too, and every feature ablation is read against it. A
+    subsample of the rows, and the random state also picks the rows its
+    histogram bins are computed from, so it has a run-to-run spread too, and
+    every feature ablation is read against it. A
     feature group whose effect is smaller than this spread has not been shown
     to do anything.
     """

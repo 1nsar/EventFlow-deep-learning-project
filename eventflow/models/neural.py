@@ -271,6 +271,12 @@ class EventSequenceNet(nn.Module):
             if cfg.pos_encoding != "learned" or cfg.attention_impl != "torch":
                 raise ValueError("unknown pos_encoding / attention_impl")
             self.in_proj = nn.Linear(d_in, cfg.d_model)
+            # One vector per absolute index. The longest training history has
+            # 250 events and its last event has no target, so index 249 never
+            # receives a gradient: a 250-event test prefix is predicted from an
+            # untrained position vector. This is a weakness of learned absolute
+            # positions that the rotary encoding does not have, and the member
+            # that uses them carries no weight in the submitted blend.
             self.pos_emb = nn.Embedding(512, cfg.d_model)
             layer = nn.TransformerEncoderLayer(
                 cfg.d_model,

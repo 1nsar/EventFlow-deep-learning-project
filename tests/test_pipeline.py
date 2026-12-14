@@ -274,6 +274,54 @@ def test_holdout_split_can_keep_nothing_back_for_validation(synth):
     assert (fit | inner).all()
 
 
+def test_inner_split_halves_are_disjoint_and_cover_inner(synth):
+    """Early stopping and calibration must not share a sequence."""
+    fit, inner, val = D.holdout_split(synth.n_seq, val_frac=0.2, inner_frac=0.2)
+    stop, calib = D.split_inner(inner)
+    assert not (stop & calib).any()
+    assert ((stop | calib) == inner).all()
+    assert abs(int(stop.sum()) - int(calib.sum())) <= 1
+    assert not (stop & fit).any() and not (calib & val).any()
+
+
+def test_blend_weights_stay_on_the_simplex_and_find_the_better_member():
+    """The fitted blend is a convex combination and never worse than uniform."""
+    from eventflow.models.ensemble import LogProbEnsemble
+
+    rng = np.random.default_rng(3)
+    n = 600
+    y = rng.integers(0, C.N_CLASSES, n)
+    good = np.full((n, C.N_CLASSES), 0.4 / (C.N_CLASSES - 1))
+    good[np.arange(n), y] = 0.6
+    noise = rng.dirichlet(np.ones(C.N_CLASSES), size=n)
+    ens = LogProbEnsemble(["good", "noise"]).fit([good, noise], y)
+    w = ens.weights_
+    assert np.all(w >= 0) and w.sum() == pytest.approx(1.0)
+    assert w[0] > 0.8, "the informative member must carry the blend"
+    blended = ens.predict_proba([good, noise])
+    assert np.allclose(blended.sum(1), 1.0)
+    uniform = LogProbEnsemble(["good", "noise"]).predict_proba([good, noise])
+    assert log_loss(blended, y) <= log_loss(uniform, y) + 1e-9
+
+
+def test_bootstrap_interval_brackets_the_score_and_resamples_whole_groups():
+    from eventflow.evaluate import bootstrap_ci
+
+    rng = np.random.default_rng(5)
+    n_groups, per_group = 40, 25
+    groups = np.repeat(np.arange(n_groups), per_group)
+    y = rng.integers(0, C.N_CLASSES, n_groups * per_group)
+    probs = rng.dirichlet(np.ones(C.N_CLASSES), size=len(y))
+    lo, hi = bootstrap_ci(probs, y, groups, n_boot=300, seed=0)
+    assert lo < log_loss(probs, y) < hi
+    assert (lo, hi) == bootstrap_ci(probs, y, groups, n_boot=300, seed=0)
+    # One group resampled with replacement is always the same rows, so the
+    # interval collapses: evidence that rows are never resampled on their own.
+    one = np.zeros(len(y), int)
+    lo1, hi1 = bootstrap_ci(probs, y, one, n_boot=50, seed=0)
+    assert lo1 == pytest.approx(hi1) == pytest.approx(log_loss(probs, y))
+
+
 def test_seed_pooling_beats_neither_member(synth):
     """A pooled distribution sits between its members, never outside them."""
     from eventflow.models.ensemble import pool_log_probs
@@ -333,6 +381,7 @@ def _net_inputs(n: int = 3, T: int = 60, seed: int = 0):
 
 @pytest.mark.parametrize("kwargs", [
     dict(kind="gru", d_model=32, n_layers=2),
+    dict(kind="lstm", d_model=32, n_layers=2),
     dict(kind="transformer", d_model=32, n_layers=2),
     dict(kind="transformer", d_model=32, n_layers=2, attention_impl="own"),
     dict(kind="transformer", d_model=32, n_layers=2, pos_encoding="rotary"),

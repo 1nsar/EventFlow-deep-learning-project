@@ -11,7 +11,7 @@ the one-factor-at-a-time ablations in `experiments/` use.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, asdict
 
 import numpy as np
 import pandas as pd
@@ -34,7 +34,7 @@ class FeatureSpec:
     use_gaps: bool = True                  # inter-event timing
     use_position: bool = True              # position and elapsed time
     use_severity: bool = True
-    use_sensors: bool = False              # measured to be unhelpful; see report
+    use_sensors: bool = False              # ablation arm: worth 0.007 to the trees
     use_sensor_dynamics: bool = False      # deltas and backward rolling means
     use_uninformative_sensors: bool = False  # telemetry_ch_*, ambient_index
     use_missing_indicators: bool = False
@@ -277,7 +277,7 @@ def build_features(data: SequenceData, spec: FeatureSpec) -> tuple[pd.DataFrame,
             cols[f"clock_sin_{int(period)}"] = np.sin(ang)
             cols[f"clock_cos_{int(period)}"] = np.cos(ang)
 
-    # --- sensors (off by default: measured to be unhelpful) -----------------
+    # --- sensors (off by default; the ablation measures what they add) ------
     if spec.use_sensors:
         wanted = list(C.SENSORS_INFORMATIVE)
         if spec.use_uninformative_sensors:

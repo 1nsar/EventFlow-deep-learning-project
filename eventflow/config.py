@@ -13,6 +13,20 @@ ARTIFACT_DIR = ROOT / "artifacts"
 RESULTS_CSV = ROOT / "experiments" / "results.csv"
 FIGURE_DIR = ROOT / "reports" / "figures"
 
+
+
+def rel(path: Path) -> str:
+    """A path as it should appear in a message or a log: relative to the project.
+
+    The logs under experiments/logs/ are committed, so they must not carry the
+    directory layout of whichever machine produced them.
+    """
+    try:
+        return str(Path(path).resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 TRAIN_CSV = DATA_DIR / "eventflow_train.csv"
 TEST_CSV = DATA_DIR / "eventflow_test.csv"
 TEST_LABELS_CSV = DATA_DIR / "eventflow_test_labels.csv"

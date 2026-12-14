@@ -27,7 +27,14 @@ import pandas as pd
 
 from . import config as C
 from . import data as D
-from .evaluate import accuracy, apply_temperature, fit_temperature, log_loss, top_k_accuracy
+from .evaluate import (
+    accuracy,
+    apply_temperature,
+    bootstrap_ci,
+    fit_temperature,
+    log_loss,
+    top_k_accuracy,
+)
 from .features import SPECS
 from .models import GBMModel, NeuralConfig, NeuralModel, NGramModel
 from .models.ensemble import LogProbEnsemble, pool_log_probs
@@ -37,9 +44,11 @@ def _pseudo_test(train: D.SequenceData, seqs: np.ndarray, rng: np.random.Generat
     """Carve a test-shaped problem out of training sequences.
 
     Each chosen sequence is truncated at a random cut in the range the real test
-    set uses, and the event at the cut becomes the label. The result has exactly
-    the shape of the provided test set: one prediction per sequence, made from
-    the last row of a 90--250 event prefix.
+    set uses, and the event at the cut becomes the label. The result has the
+    shape of the provided test set: one prediction per sequence, made from the
+    last row of a prefix. Prefixes run from 90 to 249 events and not to 250,
+    because a training history has at most 250 events and one must be left over
+    to be the label.
     """
     frames, label_by_id = [], {}
     for s in seqs:
@@ -104,13 +113,12 @@ def evaluate(train, test, y_test, fit, inner, best, out, label="test") -> dict:
     # that pooling seeds of one architecture is worth more than blending
     # single-seed models of different kinds. Each seed is calibrated before
     # pooling, because their temperatures differ.
-    final_cfg = best.get("final", {})
-    seed_sets = {"gru": final_cfg.get("gru_seeds", [C.RANDOM_STATE]),
-                 "transformer": final_cfg.get("trf_seeds", [C.RANDOM_STATE]),
-                 "rotary": final_cfg.get("rotary_seeds", [C.RANDOM_STATE])}
-    deep = [("gru", best["gru"]), ("transformer", best["transformer"])]
-    if "rotary" in best:
-        deep.append(("rotary", best["rotary"]))
+    final_cfg = best["final"]
+    seed_sets = {"gru": final_cfg["gru_seeds"],
+                 "transformer": final_cfg["trf_seeds"],
+                 "rotary": final_cfg["rotary_seeds"]}
+    deep = [("gru", best["gru"]), ("transformer", best["transformer"]),
+            ("rotary", best["rotary"])]
     for tag, base in deep:
         test_probs, inner_probs = [], []
         for sd in seed_sets[tag]:
@@ -145,12 +153,47 @@ def evaluate(train, test, y_test, fit, inner, best, out, label="test") -> dict:
     print(f"\n=== {label.upper()} RESULTS ===")
     print(pd.DataFrame(results).T.to_string())
     out.write_text(json.dumps(results, indent=2))
-    print(f"\nwritten to {out}")
+    print(f"\nwritten to {C.rel(out)}")
     return {"results": results, "probabilities": p_ens}
+
+
+def interval(n_boot: int = 2000) -> None:
+    """Bootstrap interval for the test score, from the saved probabilities.
+
+    Nothing is refitted and the test files are not predicted again: the
+    probabilities saved by the one evaluation are resampled, one prediction per
+    sequence, against the labels. With 900 test
+    sequences the interval is wide, and the report quotes it next to the score
+    so that the score is not read more precisely than it can be.
+    """
+    path = C.ARTIFACT_DIR / "test_probabilities.npy"
+    if not path.exists():
+        raise SystemExit(f"{C.rel(path)} not found. It is written by the one evaluation and "
+                         "is not committed (artifacts/ is git-ignored).")
+    probs = np.load(path)
+    _, y = D.load_test()
+    lo, hi = bootstrap_ci(probs, y, np.arange(len(y)), n_boot=n_boot)
+    out = {"log_loss": round(log_loss(probs, y), 5),
+           "ci_low": round(lo, 4), "ci_high": round(hi, 4),
+           "n_boot": n_boot, "n_eval": int(len(y))}
+    print(json.dumps(out))
+    (C.RESULTS_CSV.parent / "final_test_interval.json").write_text(json.dumps(out, indent=2))
 
 
 def main(force: bool = False, dry_run: bool = False) -> None:
     best = json.loads((C.RESULTS_CSV.parent / "selected_config.json").read_text())
+    # `--stage select` rewrites the file without the seeds of the submitted
+    # model, and `--stage final` puts them back. Scoring without them would
+    # quietly evaluate single-seed members instead of the pooled ones, so stop.
+    missing = [k for k in ("gru", "transformer", "rotary", "final") if k not in best]
+    missing += [f"final.{k}" for k in ("gru_seeds", "trf_seeds", "rotary_seeds")
+                if k not in best.get("final", {})]
+    if missing:
+        raise SystemExit(
+            "experiments/selected_config.json has no " + ", ".join(missing) + ".\n"
+            "Run `python3 -m eventflow.run --stage final` first: it records the seeds "
+            "of the submitted model."
+        )
     print("using selected configuration:", json.dumps(best))
     train = D.load_train()
 
@@ -171,7 +214,7 @@ def main(force: bool = False, dry_run: bool = False) -> None:
     out = C.RESULTS_CSV.parent / "final_test_results.json"
     if out.exists() and not force:
         raise SystemExit(
-            f"{out} already exists.\n"
+            f"{C.rel(out)} already exists.\n"
             "The test set is a one-shot evaluation: scoring it again after seeing the\n"
             "first result would let it influence the final model, which the brief\n"
             "forbids. Delete the file deliberately, or pass --force, if you really\n"
@@ -194,6 +237,11 @@ if __name__ == "__main__":
                     help="re-evaluate even though a result already exists")
     ap.add_argument("--dry-run", action="store_true",
                     help="rehearse on a pseudo test set carved out of the training file")
+    ap.add_argument("--interval", action="store_true",
+                    help="bootstrap interval from the saved test probabilities; refits nothing")
     args = ap.parse_args()
     C.ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    main(force=args.force, dry_run=args.dry_run)
+    if args.interval:
+        interval()
+    else:
+        main(force=args.force, dry_run=args.dry_run)

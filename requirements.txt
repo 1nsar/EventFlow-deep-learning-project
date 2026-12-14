@@ -8,11 +8,12 @@ scikit-learn==1.8.0
 torch==2.10.0
 matplotlib==3.10.0
 pyarrow==23.0.1
-PyYAML==6.0.3
-tqdm==4.67.1
 
 # Notebook execution (scripts/run_notebooks.sh) and the test suite
 nbconvert==7.16.6
 ipykernel==6.31.0
 jupyter_core==5.9.1
 pytest==8.4.2
+
+# Page count printed by scripts/build_report.sh
+pypdf==6.10.0

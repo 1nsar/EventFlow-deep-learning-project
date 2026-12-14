@@ -5,18 +5,25 @@ append the sample to the history, and repeat. This module rolls a trained model
 forward from held-out prefixes and measures how much the generated
 continuations look like the real ones.
 
-Five diagnostics are computed, covering four different aspects of sequence
-quality. Three of them are sensitive to event *ordering*, which matters: a
-generator can match event frequencies perfectly while producing nonsense
-orderings, and such a model must not be called a good sequence generator.
+Ten measures are computed, covering five aspects of sequence quality. Those
+marked [order] are sensitive to event *ordering*, which matters: a generator can
+match event frequencies perfectly while producing nonsense orderings, and such
+a model must not be called a good sequence generator.
 
     marginal      JS divergence between unigram event distributions
     sequential    JS divergence between bigram and trigram distributions   [order]
-    long-range    JS divergence between run-length distributions           [order]
-    diversity     unique n-gram ratio, duplicate rate, nearest-neighbour
-                  similarity to the training set (memorisation check)
+    longer-range  JS divergence between run-length distributions           [order]
+                  JS divergence between pairs of events ten steps apart
+    diversity     unique 4-gram ratio, duplicate rate, and the share of
+                  generated 5-grams found in the training sequences
+                  (memorisation check)
     temporal      KS distance between inter-arrival distributions and
                   between burst-length distributions                       [order]
+
+Every statistic that depends on how much text it is computed from (the n-gram
+divergences and the unique n-gram ratio) is computed on a generated corpus the
+size of the real one, so a difference is a difference between the generator and
+the data and not between a large sample and a small one.
 
 Run with:  PYTHONPATH=. python3 -m eventflow.generate
 """
@@ -48,10 +55,15 @@ def _normalise(counter: Counter, keys: list) -> np.ndarray:
 
 def js_divergence(p: np.ndarray, q: np.ndarray) -> float:
     """Jensen-Shannon divergence in bits; 0 identical, 1 maximally different."""
-    p = np.clip(p, 1e-12, None); p /= p.sum()
-    q = np.clip(q, 1e-12, None); q /= q.sum()
+    p = np.clip(p, 1e-12, None)
+    p /= p.sum()
+    q = np.clip(q, 1e-12, None)
+    q /= q.sum()
     m = 0.5 * (p + q)
-    kl = lambda a, b: float((a * (np.log2(a) - np.log2(b))).sum())
+
+    def kl(a: np.ndarray, b: np.ndarray) -> float:
+        return float((a * (np.log2(a) - np.log2(b))).sum())
+
     return 0.5 * kl(p, m) + 0.5 * kl(q, m)
 
 
@@ -82,6 +94,31 @@ def ngram_js(real: list[np.ndarray], gen: list[np.ndarray], n: int,
     return js_divergence(_normalise(cr, keys), _normalise(cg, keys))
 
 
+def lag_pair_counter(sequences: list[np.ndarray], lag: int) -> Counter:
+    """Counts of (event at t, event at t + lag) pairs."""
+    c: Counter = Counter()
+    for s in sequences:
+        for a, b in zip(s[:-lag], s[lag:]):
+            c[(int(a), int(b))] += 1
+    return c
+
+
+def lag_pair_js(real: list[np.ndarray], gen: list[np.ndarray], lag: int = 10,
+                *, match_size: bool = True, seed: int = 0) -> float:
+    """JS divergence between the distributions of pairs of events `lag` apart.
+
+    A longer-range companion to the bigram divergence: it asks whether what
+    happens ten steps later relates to what happens now the way it does in the
+    real continuations.
+    """
+    if match_size and len(gen) > len(real):
+        rng = np.random.default_rng(seed)
+        gen = [gen[i] for i in rng.choice(len(gen), len(real), replace=False)]
+    cr, cg = lag_pair_counter(real, lag), lag_pair_counter(gen, lag)
+    keys = sorted(set(cr) | set(cg))
+    return js_divergence(_normalise(cr, keys), _normalise(cg, keys))
+
+
 def run_lengths(sequences: list[np.ndarray]) -> Counter:
     """Distribution of repeat-run lengths, capped at 10+."""
     c: Counter = Counter()
@@ -106,9 +143,27 @@ def run_length_js(real: list[np.ndarray], gen: list[np.ndarray]) -> float:
 
 
 def unique_ngram_ratio(sequences: list[np.ndarray], n: int = 4) -> float:
+    """Distinct n-grams divided by all n-grams in a corpus.
+
+    The ratio falls as the corpus grows, because common n-grams repeat, so two
+    corpora can only be compared at the same size: see `matched_unique_ratio`.
+    """
     c = ngram_counter(sequences, n)
     total = sum(c.values())
     return len(c) / total if total else 0.0
+
+
+def matched_unique_ratio(events: np.ndarray, n: int = 4) -> float:
+    """Unique n-gram ratio of a rollout set at the size of the real corpus.
+
+    `events` has shape (n_prefix, n_samples, n_steps). The real corpus holds one
+    continuation per prefix, so the ratio is computed on one sampled
+    continuation per prefix, once for each sample index, and averaged. Pooling
+    all the samples instead would make any generator look less diverse than the
+    data simply because it has n_samples times as many n-grams.
+    """
+    ratios = [unique_ngram_ratio(list(events[:, j]), n) for j in range(events.shape[1])]
+    return float(np.mean(ratios))
 
 
 def duplicate_rate(sequences: list[np.ndarray]) -> float:
@@ -161,7 +216,8 @@ def burst_lengths(events: list[np.ndarray]) -> np.ndarray:
             if a == b:
                 length += 1
             else:
-                out.append(length); length = 1
+                out.append(length)
+                length = 1
         out.append(length)
     return np.array(out, float)
 
@@ -242,10 +298,11 @@ def diagnose(
         # sequential structure (order-sensitive)
         "js_bigram": round(ngram_js(real_events, gen, 2), 5),
         "js_trigram": round(ngram_js(real_events, gen, 3), 5),
-        # longer-range structure (order-sensitive)
+        # longer-range structure
         "js_run_length": round(run_length_js(real_events, gen), 5),
-        # diversity and memorisation
-        "unique_4gram_ratio_gen": round(unique_ngram_ratio(gen, 4), 5),
+        "js_lag10_pairs": round(lag_pair_js(real_events, gen, 10), 5),
+        # diversity and memorisation, at the size of the real corpus
+        "unique_4gram_ratio_gen": round(matched_unique_ratio(rollout.events, 4), 5),
         "unique_4gram_ratio_real": round(unique_ngram_ratio(real_events, 4), 5),
         "duplicate_rate": round(duplicate_rate(gen), 5),
         "train_5gram_overlap_gen": round(nearest_neighbour_overlap(gen, train_sequences), 5),
@@ -293,8 +350,9 @@ def main() -> None:
     print(f"{len(prefixes)} held-out prefixes, lengths {cut_lengths.min()}-{cut_lengths.max()}, "
           f"{N_SAMPLES} continuations of {N_STEPS} steps each")
 
+    # every sequence the generator was trained on, for the memorisation check
     train_sequences = [
-        dataset.events[dataset.starts[s] : dataset.ends[s]] for s in np.flatnonzero(fit)[:2000]
+        dataset.events[dataset.starts[s] : dataset.ends[s]] for s in np.flatnonzero(fit)
     ]
 
     edges = None
@@ -319,6 +377,7 @@ def main() -> None:
         rows.append(row)
         print(f"  {name:20s} JS1 {row['js_unigram']:.4f}  JS2 {row['js_bigram']:.4f}  "
               f"JS3 {row['js_trigram']:.4f}  runlen {row['js_run_length']:.4f}  "
+              f"lag10 {row['js_lag10_pairs']:.4f}  "
               f"uniq4 {row['unique_4gram_ratio_gen']:.3f}  dup {row['duplicate_rate']:.3f}",
               flush=True)
         if name == "ancestral (T=1.0)":
@@ -329,7 +388,7 @@ def main() -> None:
     # The real continuations with their events shuffled. Its unigram statistics
     # are exact by construction, so any diagnostic that calls this corpus a good
     # generator is measuring event frequencies and not sequence structure. This
-    # is the control that earns the right to call the other three diagnostics
+    # is the control that earns the right to call the other diagnostics
     # order-sensitive, measured on the real data rather than argued for.
     shuf_rng = np.random.default_rng(C.RANDOM_STATE + 1)
     n_shuf = 5
@@ -346,6 +405,7 @@ def main() -> None:
     rows.append(row)
     print(f"  {control.name:20s} JS1 {row['js_unigram']:.4f}  JS2 {row['js_bigram']:.4f}  "
           f"JS3 {row['js_trigram']:.4f}  runlen {row['js_run_length']:.4f}  "
+          f"lag10 {row['js_lag10_pairs']:.4f}  "
           f"uniq4 {row['unique_4gram_ratio_gen']:.3f}  dup {row['duplicate_rate']:.3f}")
 
     import pandas as pd
@@ -364,7 +424,7 @@ def main() -> None:
             "generated": [[C.EVENT_CLASSES[e] for e in out["events"][i, j, :20]] for j in range(3)],
         })
     (C.RESULTS_CSV.parent / "generation_examples.json").write_text(json.dumps(examples, indent=2))
-    print(f"\nwrote {C.RESULTS_CSV.parent / 'generation_diagnostics.csv'}")
+    print("\nwrote experiments/generation_diagnostics.csv")
 
 
 if __name__ == "__main__":
