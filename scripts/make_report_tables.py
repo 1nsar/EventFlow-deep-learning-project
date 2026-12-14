@@ -27,7 +27,7 @@ EOL = r" \\"
 
 def load() -> pd.DataFrame:
     if not C.RESULTS_CSV.exists():
-        raise SystemExit(f"{C.RESULTS_CSV} not found -- run the experiment stages first")
+        raise SystemExit(f"{C.rel(C.RESULTS_CSV)} not found -- run the experiment stages first")
     df = pd.read_csv(C.RESULTS_CSV)
     # Keep the most recent run of each (name, fold, seed): re-running a stage
     # must replace its rows rather than silently average old and new code.
@@ -40,7 +40,7 @@ def fmt(x, nd=4):
 
 def write(name: str, body: str) -> None:
     (OUT / name).write_text(body + "\n")
-    print(f"wrote {OUT / name}")
+    print(f"wrote {C.rel(OUT / name)}")
 
 
 def selected() -> dict:
@@ -90,22 +90,35 @@ def table_baselines(df: pd.DataFrame) -> None:
 
 
 # ------------------------------------------------------- main comparison ---
+def selected_run(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
+    """The sweep run that `--stage select` chose: the best of its family."""
+    sub = df[df.name.str.startswith(prefix)]
+    return sub.loc[[sub.log_loss.idxmin()]] if not sub.empty else sub
+
+
 def table_main(df: pd.DataFrame) -> None:
-    """Every approach on the held-out split and under five-fold CV."""
+    """Every approach on the held-out split and under five-fold CV.
+
+    Both columns describe the same thing: the configuration the sweeps
+    selected, which is the one cross-validation refits in every fold. The
+    held-out column is that configuration's run on the reported split. (The
+    controlled experiments use the configuration from before tuning, at one
+    size and seed, so their reference rows carry different numbers; mixing the
+    two in one table would make cross-validation look better than the held-out
+    score when it is in fact slightly worse.)
+    """
     order = selected().get("ngram_order", 4)
     approaches = [
         (f"Smoothed $n$-gram (order {order})", f"ngram_order{order}", "cv_ngram"),
-        ("Gradient-boosted trees", "gbm_full", "cv_gbm"),
-        ("Transformer, learned positions", "transformer", "cv_transformer"),
-        ("Recurrent network (GRU)", "gru", "cv_gru"),
-        # Held-out column: the run at the same size, seed and budget as the
-        # learned-position row above it, so the two differ in one thing.
-        ("Transformer, rotary positions", "A6_arch_transformer_rope", "cv_rotary"),
+        ("Gradient-boosted trees", "tune_gbm", "cv_gbm"),
+        ("Transformer, learned positions", "tune_trf", "cv_transformer"),
+        ("Recurrent network (GRU)", "tune_gru", "cv_gru"),
+        ("Transformer, rotary positions", "tune_rotary", "cv_rotary"),
         ("Ensemble of all members", None, "cv_ensemble"),
     ]
     rows = []
     for label, hold_key, cv_key in approaches:
-        hold = df[df.name == hold_key] if hold_key else df.iloc[0:0]
+        hold = selected_run(df, hold_key) if hold_key else df.iloc[0:0]
         cv = df[df.name == cv_key]
         if hold.empty and cv.empty:
             continue
@@ -263,24 +276,42 @@ def table_ablations(df: pd.DataFrame) -> None:
             "A10_gru_lossmin90": "positions $\\geq 90$",
         }),
     ]
-    lines = [r"\begin{tabular}{llrr}", r"\toprule",
-             r"Study & Variant & Log loss & $\Delta$" + EOL, r"\midrule"]
-    any_row = False
+    blocks = []
     for title, members in groups:
         present = [(k, v) for k, v in members.items() if not df[df.name == k].empty]
         if not present:
             continue
-        any_row = True
         ref_key = next((k for k, v in present if "reference" in v), present[0][0])
         ref = float(df[df.name == ref_key].log_loss.mean())
-        lines.append(r"\multicolumn{4}{l}{\itshape " + title + r"}" + EOL)
+        block = [r"\multicolumn{3}{@{}l}{\itshape " + title + r"}" + EOL]
         for key, label in present:
             v = float(df[df.name == key].log_loss.mean())
-            lines.append(f"& {label} & {fmt(v)} & {v - ref:+.4f}" + EOL)
-        lines.append(r"\addlinespace")
-    lines += [r"\bottomrule", r"\end{tabular}"]
-    if any_row:
-        write("table_ablations.tex", "\n".join(lines))
+            block.append(f"{label} & {fmt(v)} & {v - ref:+.4f}" + EOL)
+        blocks.append(block)
+    if not blocks:
+        return
+
+    # The table is long and narrow, so it is set as two halves side by side,
+    # split where the two come closest to the same number of rows.
+    sizes = [len(b) for b in blocks]
+    split = min(range(1, len(blocks)),
+                key=lambda i: abs(sum(sizes[:i]) - sum(sizes[i:]))) if len(blocks) > 1 else 1
+
+    def half(part) -> list[str]:
+        # Variants are indented under the italic title of their study.
+        out = [r"\begin{tabular}[t]{@{\hspace{0.9em}}lrr@{}}", r"\toprule",
+               r"\multicolumn{1}{@{}l}{Study and variant} & Log loss & $\Delta$" + EOL,
+               r"\midrule"]
+        for i, block in enumerate(part):
+            if i:
+                out.append(r"\addlinespace")
+            out += block
+        return out + [r"\bottomrule", r"\end{tabular}"]
+
+    lines = half(blocks[:split])
+    if blocks[split:]:
+        lines += [r"\hfill"] + half(blocks[split:])
+    write("table_ablations.tex", "\n".join(lines))
 
 
 # --------------------------------------------------------- generation -----
@@ -289,9 +320,10 @@ def table_generation() -> None:
     if not path.exists():
         return
     g = pd.read_csv(path)
-    cols = [("decoding", "Decoding", None), ("js_unigram", "JS unigram", 4),
-            ("js_bigram", "JS bigram", 4), ("js_trigram", "JS trigram", 4),
-            ("js_run_length", "JS run length", 4),
+    # The first five are Jensen-Shannon divergences from the real continuations.
+    cols = [("decoding", "Decoding", None), ("js_unigram", "Unigram", 4),
+            ("js_bigram", "Bigram", 4), ("js_trigram", "Trigram", 4),
+            ("js_run_length", "Run length", 4), ("js_lag10_pairs", "Lag-10 pairs", 4),
             ("unique_4gram_ratio_gen", "Unique 4-gram", 3),
             ("duplicate_rate", "Duplicate", 3), ("ks_inter_arrival", "KS gap", 3)]
     cols = [c for c in cols if c[0] in g.columns]
@@ -300,13 +332,96 @@ def table_generation() -> None:
     for _, r in g.iterrows():
         cells = [str(r[cols[0][0]])] + [fmt(r[k], nd) for k, _, nd in cols[1:]]
         lines.append(" & ".join(cells) + EOL)
+    # The real continuations themselves: every distance is zero by definition,
+    # and the two diversity columns are the values a generator should match.
+    real = {"unique_4gram_ratio_gen": g["unique_4gram_ratio_real"].iloc[0]
+            if "unique_4gram_ratio_real" in g.columns else None,
+            "duplicate_rate": 0.0}
+    cells = ["real continuations"] + [fmt(real[k], nd) if real.get(k) is not None else "--"
+                                      for k, _, nd in cols[1:]]
+    lines += [r"\midrule", " & ".join(cells) + EOL]
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("table_generation.tex", "\n".join(lines))
 
 
+# ----------------------------------------------------- hyperparameters ----
+def _span(values, nd=None) -> str:
+    """`a--b` for a range, or the single value."""
+    lo, hi = min(values), max(values)
+    show = (lambda v: f"{v:.{nd}f}") if nd is not None else (lambda v: f"{v:g}")
+    return show(lo) if lo == hi else f"{show(lo)}--{show(hi)}"
+
+
+def table_hparams(df: pd.DataFrame) -> None:
+    """What was tuned, over which candidates, and what was selected.
+
+    Read from the sweep rows of the log, so the table is the record of the
+    sweeps and not a description of them.
+    """
+    sel = selected()
+    if not sel:
+        return
+    from eventflow.run import NGRAM_ALPHAS
+
+    def family(prefix):
+        sub = df[df.name.str.startswith(prefix)]
+        return sub, [json.loads(c) for c in sub.config]
+
+    rows = []
+    ng, ng_cfg = family("ngram_order")
+    if not ng.empty:
+        rows.append(("Smoothed $n$-gram",
+                     f"order {_span([c['order'] for c in ng_cfg])}; $\\alpha$ "
+                     f"{_span(NGRAM_ALPHAS)}$^{{\\S}}$", len(ng),
+                     f"order {sel['ngram_order']}, $\\alpha = {sel['ngram_alpha']:g}$",
+                     ng.log_loss))
+    gb, gb_cfg = family("tune_gbm")
+    if not gb.empty:
+        rows.append(("Gradient-boosted trees",
+                     f"lr {_span([c['lr'] for c in gb_cfg])}; "
+                     f"leaves {_span([c['leaves'] for c in gb_cfg])}", len(gb),
+                     f"{sel['gbm_lr']:g}, {sel['gbm_leaves']} leaves", gb.log_loss))
+    gr, gr_cfg = family("tune_gru")
+    if not gr.empty:
+        s = sel["gru"]
+        rows.append(("GRU",
+                     f"width {_span([c['d_model'] for c in gr_cfg])}; "
+                     f"layers {_span([c['n_layers'] for c in gr_cfg])}; "
+                     f"dropout {_span([c['dropout'] for c in gr_cfg], 2)}", len(gr),
+                     f"{s['d_model']}, {s['n_layers']} layers, {s['dropout']:.2f}",
+                     gr.log_loss))
+    for prefix, key, label in [("tune_trf", "transformer", "Transformer, learned"),
+                               ("tune_rotary", "rotary", "Transformer, rotary")]:
+        tr, tr_cfg = family(prefix)
+        if tr.empty or key not in sel:
+            continue
+        s = sel[key]
+        lrs = [1000 * c["lr"] for c in tr_cfg]
+        rows.append((label,
+                     f"width {_span([c['d_model'] for c in tr_cfg])}; "
+                     f"layers {_span([c['n_layers'] for c in tr_cfg])}; "
+                     f"lr ({_span(lrs, 1)})$\\times 10^{{-3}}$", len(tr),
+                     f"{s['d_model']}, {s['n_layers']} layers, "
+                     f"${1000 * s['lr']:.1f}\\times 10^{{-3}}$", tr.log_loss))
+    if not rows:
+        return
+    lines = [r"\begin{tabular}{llrlr}", r"\toprule",
+             r"Model & Candidates & Runs & Selected & Held-out range" + EOL,
+             r"\midrule"]
+    for label, swept, n, chosen, scores in rows:
+        lines.append(f"{label} & {swept} & {n} & {chosen} & "
+                     f"{scores.min():.4f}--{scores.max():.4f}" + EOL)
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write("table_hparams.tex", "\n".join(lines))
+
+
 # ------------------------------------------------------------- test ------
-def table_test() -> None:
+def table_test(df: pd.DataFrame) -> None:
     """The provided test set if it has been scored, the rehearsal otherwise.
+
+    Each row also carries the held-out score of the same member, built by the
+    same recipe on the validation split, so the two estimates can be read side
+    by side.
 
     The report \\input{}s this file unconditionally, so it must always exist.
     Until the one-shot evaluation is run it carries the dry-run numbers, clearly
@@ -328,13 +443,16 @@ def table_test() -> None:
             "transformer": "Transformer, learned positions",
             "rotary": "Transformer, rotary positions",
             "ensemble": "Ensemble (submitted)"}
-    lines = [r"\begin{tabular}{lrrr}", r"\toprule",
-             r"Model & Log loss & Accuracy & Top-3" + EOL, r"\midrule"]
+    held_out = {"ngram": "final_ngram", "gbm": "final_gbm", "gru": "final_pool_gru",
+                "transformer": "final_pool_transformer", "rotary": "final_pool_rotary",
+                "ensemble": "final_blend"}
+    lines = [r"\begin{tabular}{lrrrr}", r"\toprule",
+             r"Model & Held-out & Test & Test acc. & Test top-3" + EOL, r"\midrule"]
     for key, label in nice.items():
         if key in res:
             r = res[key]
-            lines.append(f"{label} & {fmt(r['log_loss'])} & {fmt(r['accuracy'], 3)} & "
-                         f"{fmt(r['top3_accuracy'], 3)}" + EOL)
+            lines.append(f"{label} & {fmt(one(df, held_out[key]))} & {fmt(r['log_loss'])} & "
+                         f"{fmt(r['accuracy'], 3)} & {fmt(r['top3_accuracy'], 3)}" + EOL)
     lines += [r"\bottomrule", r"\end{tabular}"]
     if rehearsal:
         lines += ["", r"\vspace{0.3em}", r"{\footnotesize\itshape Rehearsal on a pseudo "
@@ -380,8 +498,10 @@ def table_ablations_slide(df: pd.DataFrame) -> None:
          "drop cumulative history"),
         ("Sensors", "A_feat_with_sensors", "A_feat_full",
          "add 11 informative sensors"),
-        ("Decoys (control)", "A_feat_with_decoys", "A_feat_full",
-         "add 5 known-noise columns"),
+        # The decoy arm contains the sensors too, so it is read against the
+        # sensor arm: the difference is what the five noise columns add.
+        ("Decoys (control)", "A_feat_with_decoys", "A_feat_with_sensors",
+         "add 5 known-noise columns to those"),
         ("Recurrent inputs", "A_gru_inputs_events_only",
          "A_gru_inputs_events+time+severity", "drop inter-event gaps"),
         ("Architecture", "A6_arch_transformer", "A6_arch_gru",
@@ -416,5 +536,6 @@ if __name__ == "__main__":
     table_final(frame)
     table_ablations(frame)
     table_ablations_slide(frame)
+    table_hparams(frame)
     table_generation()
-    table_test()
+    table_test(frame)

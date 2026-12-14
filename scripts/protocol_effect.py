@@ -53,4 +53,4 @@ print(f"  positions <  90: {len(early):7,d} rows   "
 
 path = C.RESULTS_CSV.parent / "protocol_effect.json"
 path.write_text(json.dumps(out, indent=2))
-print(f"\nwrote {path}")
+print(f"\nwrote {C.rel(path)}")

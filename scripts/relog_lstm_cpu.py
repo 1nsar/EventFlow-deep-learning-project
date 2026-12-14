@@ -2,7 +2,7 @@
 
 The original `A6_arch_lstm` row was produced on the Metal (MPS) backend and is
 not trustworthy: `scripts/check_lstm_backend.py` shows the same configuration
-and seed reaching 1.6157 on MPS and 1.4663 on CPU, while the GRU reaches 1.4658
+and seed reaching 1.6100 on MPS and 1.4663 on CPU, while the GRU reaches 1.4658
 on both. The discrepancy therefore belongs to the backend's LSTM kernel, not to
 the architecture. This script produces the row the ablation table should use.
 

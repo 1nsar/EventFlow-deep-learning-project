@@ -9,7 +9,8 @@ same rule the sensor columns were held to.
 Recorded as the A11 series in experiments/results.csv.
 """
 from __future__ import annotations
-import json, sys
+import json
+import sys
 import numpy as np
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))

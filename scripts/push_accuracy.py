@@ -14,7 +14,9 @@ the calibration half, and `val` is scored once per candidate and never used to
 choose anything -- otherwise the comparison with the submitted 53.5% is rigged.
 """
 from __future__ import annotations
-import json, sys, time
+import json
+import sys
+import time
 import numpy as np
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
@@ -153,5 +155,6 @@ print(f"\n  mean top probability {pool_v.max(1).mean():.4f} "
       f"against accuracy {accuracy(pool_v,y):.4f} -- for a calibrated model the "
       f"two agree, so accuracy can only rise if confidence does)", flush=True)
 OUT.write_text(json.dumps(results, indent=2))
+PROBS.parent.mkdir(parents=True, exist_ok=True)     # artifacts/ is git-ignored
 np.savez_compressed(PROBS, pool=pool_v, y=y)
-print(f"\nwrote {OUT}", flush=True)
+print(f"\nwrote {C.rel(OUT)}", flush=True)

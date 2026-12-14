@@ -29,7 +29,7 @@ ROWS = [
     ("class_prior", "Class prior", "reference"),
     ("template_logreg", "Provided template (current row only)", "reference"),
     ("ngram_order5", "Smoothed n-gram, last 5 events", "reference"),
-    ("transformer", "Transformer, learned positions", "model"),
+    ("final_transformer_s2210", "Transformer, learned positions, one seed", "model"),
     ("final_gbm", "Gradient-boosted trees", "model"),
     ("final_gru_s2210", "GRU, one seed", "model"),
     ("final_pool_gru", "GRU, 5 seeds pooled", "model"),

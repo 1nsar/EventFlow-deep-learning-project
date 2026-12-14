@@ -172,4 +172,4 @@ print("   Own beats stranger at every setting, so the habits are real; the best\
 
 path = C.ROOT / "experiments" / "data_ceiling.json"
 path.write_text(json.dumps(out, indent=2))
-print(f"\nwrote {path}")
+print(f"\nwrote {C.rel(path)}")

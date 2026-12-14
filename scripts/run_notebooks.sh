@@ -16,10 +16,20 @@ if [ ${#targets[@]} -eq 0 ]; then
   targets=(01 02 03 04)
 fi
 
+# Run the notebooks with the interpreter that runs everything else. A kernel
+# called "python3" that is registered for the user may point at a different
+# Python, so a kernel for this interpreter is registered in a temporary place
+# and used by name.
+kernels=$(mktemp -d)
+trap 'rm -rf "$kernels"' EXIT
+python3 -m ipykernel install --prefix "$kernels" --name eventflow >/dev/null 2>&1
+export JUPYTER_PATH="$kernels/share/jupyter"
+
 for t in "${targets[@]}"; do
   nb=$(ls notebooks/${t}_*.ipynb)
   echo "=== executing $nb ==="
-  jupyter nbconvert --to notebook --execute --inplace \
-    --ExecutePreprocessor.timeout=3600 "$nb"
+  python3 -m jupyter nbconvert --to notebook --execute --inplace \
+    --ExecutePreprocessor.timeout=3600 \
+    --ExecutePreprocessor.kernel_name=eventflow "$nb"
 done
 echo "done"

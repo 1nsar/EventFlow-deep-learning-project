@@ -3,12 +3,14 @@
 #
 #   bash scripts/run_all.sh
 #
-# Stages are independent; each appends to experiments/results.csv and writes a
-# log under experiments/logs/. Expect several hours end to end on a laptop.
+# The stages run in the order they depend on each other: `select` reads what
+# `tune` logged, and `cv` and `final` read what `select` froze. Each appends to
+# experiments/results.csv and writes a log under experiments/logs/. Expect
+# several hours end to end on a laptop.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH=.
-mkdir -p experiments/logs reports/figures
+mkdir -p experiments/logs reports/figures artifacts
 
 for stage in baselines models tune select noise ablations seeds cv final; do
   echo "=== stage: $stage ==="
@@ -39,7 +41,11 @@ echo "=== error analysis and figures ==="
 python3 -m eventflow.analysis 2>&1 | tee experiments/logs/analysis.log
 
 echo "=== generative sequence analysis ==="
-python3 -m eventflow.generate 2>&1 | tee experiments/logs/generation.log
+python3 -m eventflow.generate 2>&1 | tee experiments/logs/generate.log
+
+# After the generation stage, because one figure draws the saved rollouts.
+echo "=== figures for the report and slides ==="
+python3 scripts/make_report_figures.py
 
 # The test set is deliberately NOT scored here. It is a one-shot evaluation:
 # running it again after seeing the first result would let it influence the
