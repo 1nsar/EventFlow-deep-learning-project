@@ -34,6 +34,10 @@ scratchpad/
 
 # LaTeX build products
 reports/build/
+# The plain design of the report and slides: built by scripts/build_report.sh,
+# not committed. The submitted PDFs are report_mbzuai.pdf and slides_mbzuai.pdf.
+reports/report.pdf
+reports/slides.pdf
 reports/*.aux
 reports/*.log
 reports/*.out
