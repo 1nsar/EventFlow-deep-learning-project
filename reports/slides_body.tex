@@ -1,0 +1,646 @@
+% The frames of the deck, after the title slide. They are shared by the two
+% designs, slides.tex and slides_mbzuai.tex, which only set the styling, the
+% title slide, \figs (the figure directory) and the colours named here.
+% ---------------------------------------------------------------------------
+\section{The task}
+\begin{frame}{The task}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      Given the observed history of one system, predict a probability distribution over
+      the \hl{next event} among 14 classes.
+      \[
+        \mathrm{LogLoss} = -\frac{1}{N}\sum_{i=1}^{N} \log p_{i,y_i}
+        \quad \text{(lower is better)}
+      \]
+      \small
+      \begin{itemize}
+        \item 6{,}500 training histories, 1.2M events, lengths 120--250
+        \item 900 test prefixes of 90--250 events; predict the event that follows
+        \item A confident mistake is punished much harder than an uncertain one
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[width=0.92\linewidth]{\figs/data_classes.pdf}
+
+      \footnotesize The classes are very uneven.
+    \end{column}
+  \end{columns}
+
+  \begin{block}{Our headline finding}
+    The event sequence carries \hl{almost all of the usable signal}. Once the history is
+    modelled, the informative sensors add 0.007 to a tree model and the decoy columns add
+    nothing.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The whole pipeline in one picture}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/pipeline.pdf}
+
+  \vspace{0.8em}
+  \raggedright\small
+  \begin{itemize}
+    \item \hl{Five models, four families}, all reading the same event history
+    \item Every run is calibrated with one temperature, on data it was not trained on
+    \item Seeds of one deep model are pooled first; only then are the models blended
+    \item The blend weights are fitted, and \hl{0.77 lands on the rotary Transformer}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{The data}
+\begin{frame}{We audited every column before modelling}
+  \small
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Column(s) & Verdict & MI with next event \\
+    \midrule
+    \texttt{subsystem} & \textcolor{verdict}{deterministic function of the event} & --- \\
+    \texttt{device\_family}, \texttt{firmware\_channel} & \textcolor{verdict}{constant per sequence} & 0.0011 / 0.0001 \\
+    \texttt{shift\_code}, \texttt{operator\_group} & \textcolor{verdict}{sticky random walks} & 0.0005 / 0.00003 \\
+    \texttt{telemetry\_ch\_1..4}, \texttt{ambient\_index} & \textcolor{verdict}{decoys} & 0.0001--0.0012 \\
+    4 sensor pairs & \textcolor{verdict}{redundant}, $|r| = 0.60$--$0.80$ & --- \\
+    \texttt{coolant\_flow}, \texttt{vibration\_reading} & informative\ldots & 0.097 / 0.096 \\
+    \texttt{severity} & real, order-dependent signal & 0.131 \\
+    missing values & MCAR noise & 0.0001 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.0em}
+  \hl{The catch:} for every informative sensor, MI with the \textbf{current} event is
+  larger than MI with the \textbf{next} one. They re-encode what we already know.
+
+  \vspace{0.4em}
+  \footnotesize The provided template sees only the current row: its event, the
+  categorical columns (\texttt{subsystem} among them) and all sixteen sensors.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The sensors describe the present, not the future}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/data_mi.pdf}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \small
+      Each row is one sensor. The hollow dot is how much it tells us about the event
+      that \emph{just happened}; the blue dot, about the event that comes \emph{next}.
+
+      \vspace{0.6em}
+      \hl{The blue dot is to the left for every informative sensor.} The current event is always
+      observed, so the sensors mostly repeat it.
+
+      \vspace{0.6em}
+      The five decoy columns sit at zero.
+
+      \vspace{0.6em}
+      \footnotesize For scale: the current event alone carries 0.403 nats about the next
+      one, four times the best sensor.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The sequence is sticky, and bursts escalate}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \small
+      \begin{itemize}
+        \item $P(\text{next} = \text{current}) = \hl{0.38}$: the dark diagonal
+        \item \textsc{recovery} repeats with probability 0.734,
+              \textsc{cooling\_fault} with 0.565
+        \item Mean run length 1.61 overall, \hl{3.69} for \textsc{recovery}
+        \item Top trigram is
+              \textsc{recovery}$\to$\textsc{recovery}$\to$\textsc{recovery}:
+              \hl{15.1\%} of all trigrams
+        \item \hl{Severity escalates within a burst.} \textsc{vibration\_warning},
+              by run position: $1.37 \to 1.43 \to 1.51 \to 1.58$
+      \end{itemize}
+      \vspace{0.4em}
+      \footnotesize Gaps are bounded in $[0.05, 7.5]$ and \emph{not} Poisson:
+      $\mathrm{sd}(\log \text{gap}) = 0.805$ vs 1.283 for an exponential.
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/data_transitions.pdf}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Validation}
+\begin{frame}{Validation had to be rebuilt before anything could be compared}
+  \begin{enumerate}
+    \item \hl{Split by sequence, never by row.} A system's history appears in exactly one
+          side of the split, so local context cannot leak.
+    \item \hl{Score the positions the test set asks about.} Test prefixes are 90--250
+          events, so we score only predictions of events at index $\geq 90$.
+    \item \hl{Keep a third split.} \texttt{fit} trains, \texttt{inner} does early stopping
+          and calibration, \texttt{val} reports. Nothing is fitted on \texttt{val}.
+    \item Everything fitted --- counts, priors, quantile edges, calibration temperature
+          --- is fitted \emph{inside} the fold.
+    \item \hl{And where optimism remains, we say so.} The sweeps score candidates on the
+          same held-out split the tables report, so each selected configuration carries a
+          winner's curse. We bounded it rather than hid it: cross-validation is worse
+          than the held-out score for \emph{every} selected model, by 0.002--0.009.
+          The test set is the one clean estimate: \hl{1.4398}, scored once.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  \footnotesize A test in the repo corrupts the second half of a sequence and asserts
+  every earlier row's features are unchanged. It caught a real bug: decayed class
+  counts were leaking across sequence boundaries.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The protocol in one picture}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/protocol.pdf}
+
+  \vspace{0.8em}
+  \raggedright\small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Why only positions 90 and later?}\\
+      The same $n$-gram scores \hl{1.6874} when every position is scored, as the template
+      does, and \hl{1.6300} on the positions the test set asks about. The first 90
+      positions alone score 1.7483.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Why three parts?}\\
+      Choosing the stopping epoch and fitting the temperature on the rows we report would
+      make every number look better than it is. \texttt{val} is used for reporting only.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Models}
+\begin{frame}{Four model families, spanning the complexity range}
+  \small
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+    \toprule
+    Model & How it uses the history & Why include it \\
+    \midrule
+    Smoothed $n$-gram & counts over the last $k$ events, Dirichlet backoff
+      & count-based floor, no learned parameters \\[0.4em]
+    Gradient-boosted trees \textit{(classical)} & hand-designed causal summaries of the prefix
+      & strong on tabular features; only sees what we give it \\[0.4em]
+    GRU \textit{(deep)} & compresses the whole prefix into a recurrent state
+      & learns its own summary from raw tokens \\[0.4em]
+    Causal Transformer \textit{(deep)} & attends over the whole prefix; position
+      as a learned index embedding, or \hl{rotary}
+      & content-based lookback, no compression \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.8em}
+  Deep models are trained with teacher forcing, predicting the next event at
+  \emph{every} position --- one pass over a sequence gives up to 250 supervised examples.
+
+  \vspace{0.4em}
+  All parameters trained from scratch. No pretrained weights, embeddings or external
+  models anywhere.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The model that carries the result}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/architecture.pdf}
+
+  \vspace{0.5em}
+  \raggedright\small
+  \begin{itemize}
+    \item A causal Transformer: 4 blocks, width 128, trained from scratch to predict the
+          next event at \emph{every} position
+    \item \hl{Rotary positions}: each query and key is rotated by an angle proportional
+          to its index, so a score depends on the distance between two events
+    \item The attention block is written by hand, and a test checks it reproduces the
+          library layer and never looks ahead
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{What was tuned, and what was fixed}
+  \centering
+  \resizebox{0.96\linewidth}{!}{\input{tables/table_hparams.tex}}
+
+  \vspace{0.9em}
+  \raggedright\small
+  \begin{itemize}
+    \item \hl{Small sweeps, scored on the held-out split.} The last column is the spread
+          across candidates; $^{\S}$the smoothing is chosen on \texttt{inner}
+    \item \hl{Fixed for the networks:} AdamW, one-cycle schedule, weight decay 0.01,
+          batch 64, gradient clipping 1.0, early stopping on \texttt{inner} with patience 7
+    \item \hl{Trees:} at most 600 iterations, early stopping on a sequence-disjoint
+          split. Their features: the last 16 events, cumulative and decayed class counts,
+          time since each class, run length, gaps and position
+    \item Choosing on the split we report is optimistic; cross-validation puts the size
+          of it at 0.002--0.009
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\begin{frame}{Results}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      \input{tables/table_main.tex}
+      \vspace{0.7em}
+
+      \footnotesize
+      Five-fold cross-validation at sequence level, scoring predictions at index
+      $\geq 90$, probabilities temperature-calibrated on a held-out inner split.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/ladder.pdf}
+
+      \vspace{0.3em}
+      \raggedright\footnotesize
+      The template (current row only) scores \hl{1.726}, worse than counting the last
+      two events. Grey rows are reference points.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The ranking holds in every fold, and during training}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/cv_folds.pdf}
+
+      \vspace{0.4em}
+      \raggedright\footnotesize
+      Five folds per model. The spread across folds ($\pm 0.004$) is far smaller than
+      the gaps between models; rotary beats the GRU by $0.0204 \pm 0.0008$.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/training_curves.pdf}
+
+      \vspace{0.4em}
+      \raggedright\footnotesize
+      The rotary Transformer keeps improving after the other two have stopped. The
+      learned-position one stalls early and noisily.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Controlled experiments}
+\begin{frame}{Controlled experiments: one factor at a time}
+  \centering
+  \scriptsize
+  \input{tables/table_ablations_slide.tex}
+
+  \vspace{0.5em}
+  \footnotesize
+  \begin{block}{Read every row against a measured noise floor}
+    The same tabular configuration over four random states gives $1.4882 \pm 0.0008$,
+    and the deep models $\pm 0.003$ over seeds. So \hl{differences below
+    ${\approx}0.0016$ (tabular) and ${\approx}0.006$ (deep) are not interpretable}.
+    The sensors ($-0.0067$) clear that line; the decoy columns added on top of them
+    ($-0.0004$) do not. The full table is in the report.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{One row in that table was not a result}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \small
+      The LSTM scored \hl{0.153 worse} than the GRU --- at a comparable \emph{training}
+      loss, in a quarter of the time. No architecture explains that. So we fitted the
+      same configuration and seed on both backends:
+      \vspace{0.4em}
+
+      \centering\small
+      \begin{tabular}{lrr}
+        \toprule
+        & Metal (MPS) & CPU \\
+        \midrule
+        LSTM & \textcolor{bad}{1.6100} & 1.4663 \\
+        GRU  & 1.4658 & 1.4659 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.3em}
+      \footnotesize
+      Inner log loss after six epochs. The GRU agrees across backends to 0.0002; the
+      LSTM differs by 0.144.
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{What we take from it}
+        The number belongs to the backend, not the model. On CPU the LSTM scores 1.4558
+        against the GRU's 1.4589 --- \hl{indistinguishable}, inside the noise floor.
+
+        \vspace{0.3em}
+        An accelerator can silently return a plausible wrong number. The tell was the
+        train/validation pattern, not the number.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The Transformer was not the problem. Its position encoding was}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \small
+      Our first Transformer lost to the GRU by 0.058, and we blamed attention on small
+      data. Then we changed one thing:
+      \vspace{0.3em}
+
+      \centering
+      \includegraphics[width=\linewidth]{\figs/position_encoding.pdf}
+
+      \vspace{0.3em}
+      \raggedright\footnotesize
+      Deep noise floor: 0.006. Across five folds rotary beats the GRU by
+      $0.0204 \pm 0.0008$.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Why it matters here}
+        Rotary positions rotate queries and keys, so attention depends on \hl{how far
+        apart} two events are, not on their index.
+
+        \vspace{0.3em}
+        The next event depends on what happened a few steps ago. A learned index
+        embedding has to relearn that pattern at every offset.
+
+        \vspace{0.3em}
+        The control rules out our rewrite: same block, learned positions, same
+        score as before.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{The submitted model}
+\begin{frame}{The submitted model: pool seeds first, then blend}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/seed_pooling.pdf}
+
+      \vspace{0.4em}
+      \raggedright\footnotesize
+      One training run is not a result. Seeds of one model are nearly identical
+      (GRU $\pm 0.0008$, rotary $\pm 0.0013$), yet pooling is worth \hl{0.0148} and
+      \hl{0.0118}. They agree on the easy rows and disagree on the hard ones.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/blend_weights.pdf}
+
+      \vspace{0.4em}
+      \raggedright\footnotesize
+      Each approach enters the blend as one seed-pooled member. The result is, in
+      effect, \hl{five pooled rotary Transformers}: removing any other member costs at
+      most 0.0001. Held-out log loss \hl{1.4212}; before rotary positions, 1.4374.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The test set, scored once}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/test_against_heldout.pdf}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering\scriptsize
+      \resizebox{\linewidth}{!}{\input{tables/table_test.tex}}
+
+      \vspace{0.6em}
+      \raggedright\footnotesize
+      \begin{itemize}
+        \item Submitted blend: \hl{1.4398}, top-1 55.8\%, top-3 80.2\%
+        \item 900 predictions, so the 95\% interval is wide: $[1.357, 1.519]$. It
+              contains the held-out 1.4212
+        \item \hl{Same model ordering} as in validation
+        \item The model was frozen before this run and not changed after it
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Error analysis}
+\begin{frame}{Why not higher? We looked, then bounded it}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \small
+      53.9\% top-1 on 14 classes. Three places more could have come from:
+      \vspace{0.3em}
+
+      \centering\scriptsize
+      \begin{tabular}{lr}
+        \toprule
+        Tried & Effect on log loss \\
+        \midrule
+        6 new feature groups (best) & $-0.0002$ \\
+        \quad stacked $n$-gram probabilities & \textcolor{bad}{$+0.0023$} \\
+        \quad explicit event pairs & \textcolor{bad}{$+0.0103$} \\
+        GRU $\times 3.5$ parameters & \textcolor{bad}{$+0.0032$} \\
+        GRU $\times 13$ parameters & \textcolor{bad}{$+0.0089$} \\
+        10 events of history vs 2$^{*}$ & $+0.002$ acc. \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.3em}
+      \raggedright\footnotesize
+      Noise floor: 0.0016 (tabular), 0.006 (deep).
+      $^{*}$Scored on identical rows.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{The ceiling}
+        The GRU pool is calibrated: mean top probability \hl{0.531}, accuracy 0.534. It
+        is over 90\% sure on only 7\% of rows.
+
+        \vspace{0.3em}
+        Fano's inequality: 90\% accuracy needs $H \le 0.58$ nats. The most favourable
+        estimate we can build --- the easiest 8\% of rows --- is \hl{1.19}.
+
+        \vspace{0.3em}
+        For accuracy the limit is the data: rotary positions moved it from 53.4\% to
+        53.9\%. Log loss still had 0.016 left in the model.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Where the model fails}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/error_by_current_event}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/error_vs_prefix}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \footnotesize
+  Difficulty tracks how sticky the current state is: predicting the continuation of a
+  \textsc{recovery} burst is easy, predicting what a burst turns into is not.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Are the probabilities honest, and what gets confused?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/reliability}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/confusion}
+    \end{column}
+    \begin{column}{0.18\textwidth}
+      \footnotesize
+      \hl{Calibrated:} when the model says 60\%, it is right 60\% of the time. The
+      fitted temperature is 1.008.
+
+      \vspace{0.6em}
+      \hl{Confusion} goes to \textsc{recovery}, the commonest class. Three rare
+      classes are never the top-1 guess, which is correct under log loss.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Generation}
+\begin{frame}{Generating event sequences}
+  \textbf{Procedure.} From 300 held-out prefixes of 90--200 events, sample 20
+  continuations of 50 steps each --- 6{,}000 generated continuations --- then compare with
+  the real continuations of the same prefixes.
+
+  \vspace{0.5em}
+  The generator is \hl{the selected GRU}, retrained to emit \hl{event identity and the
+  next time gap jointly}, so timing diagnostics are available. Severity is not an input:
+  it would not be available at rollout time.
+
+  \vspace{0.8em}
+  \textbf{Ten measures, five aspects:}
+  \small
+  \begin{itemize}
+    \item \textbf{marginal} --- JS divergence of event frequencies
+    \item \textbf{sequential} --- JS divergence of bigrams and trigrams \hfill
+          \textcolor{accent}{order-sensitive}
+    \item \textbf{longer-range} --- JS divergence of run lengths, and of pairs of events
+          ten steps apart \hfill \textcolor{accent}{order-sensitive}
+    \item \textbf{diversity / memorisation} --- unique 4-gram ratio, duplicate rate,
+          overlap with training $n$-grams, at the size of the real corpus
+    \item \textbf{temporal} --- KS distance of inter-arrival and burst-length
+          distributions \hfill \textcolor{accent}{order-sensitive}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{A representative rollout}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/rollouts.pdf}
+
+  \vspace{0.6em}
+  \raggedright\small
+  One held-out prefix, its real continuation, and three continuations sampled from the
+  model. A shaded cell repeats the event before it, so shading shows the bursts.
+  \begin{itemize}
+    \item All three samples continue the \textsc{recovery} burst, as the real sequence
+          does, and then \hl{diverge}: the samples are different from each other
+    \item The samples have bursts of realistic length (\textsc{clf}, \textsc{ems},
+          \textsc{tmp}) and plausible transitions between them
+    \item None of them copies the real continuation: the model is sampling, not recalling
+  \end{itemize}
+
+  \vspace{0.2em}
+  \scriptsize \textsc{rec} recovery, \textsc{vib} vibration warning, \textsc{mnt}
+  maintenance check, \textsc{tmp} temperature warning, \textsc{clf} cooling fault,
+  \textsc{con} cooling activated, \textsc{cmp} component replaced, \textsc{ems} emergency
+  stop, \textsc{ld+}/\textsc{ld-} load increase/decrease, \textsc{rtn} routine check,
+  \textsc{prs} pressure warning, \textsc{snr} sensor reset.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Order is what separates the decoders}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/generation_diagnostics.pdf}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small
+      How far the pairs of consecutive events are from the real ones, for each way of
+      decoding.
+
+      \vspace{0.5em}
+      \begin{itemize}
+        \item The \textcolor{second}{\textbf{control}} is the real continuations with their events
+              shuffled: right frequencies, wrong order
+        \item Plain sampling is \hl{14 times closer} to the real data than the control
+        \item Sharpening the distribution (lower temperature, top-3) moves away from it
+        \item \hl{Greedy decoding is worse than shuffling}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Generation: what the diagnostics say}
+  \centering
+  \scriptsize
+  \input{tables/table_generation.tex}
+
+  \vspace{0.8em}
+  \begin{block}{The control is what makes the table readable}
+    Shuffling the \emph{real} continuations scores \hl{best in the whole table on the
+    unigram diagnostic} (0.0003) while the bigram, trigram and run-length divergences
+    reject it. Matching event frequencies is \emph{not} evidence of a good sequence
+    generator. Ancestral sampling sits $14\times$ closer than the control on bigrams and
+    \hl{matches the real diversity} (unique 4-grams 0.296 against 0.290, no duplicates).
+    Greedy decoding collapses: 3.7 distinct events per rollout against 9.7 when sampled.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Conclusions}
+\begin{frame}{Conclusions}
+  \begin{enumerate}
+    \item \hl{Representation beat capacity.} Moving from the current row to the modelled
+          history is worth more than anything after it; bigger models were worse.
+    \item \hl{How order is encoded mattered more than which model.} Rotary positions took
+          the Transformer from weakest (1.517) to strongest (1.443). We had blamed
+          attention.
+    \item \hl{Most of the side information is a distraction.} The informative sensors are
+          worth 0.007 to the tree model, a ninth of what summarising the history is worth;
+          the columns we had shown to be noise add nothing.
+    \item \hl{The validation protocol was the first real problem to solve.} Scoring every
+          position, as the template does, produces numbers that cannot be compared with
+          the test set.
+    \item \hl{An ablation needs a noise floor and a control.} The sensor gain clears a
+          measured floor of 0.0016; the decoy arm, at 0.0004, does not. Without both,
+          neither number could be read.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  \footnotesize
+  \textbf{Test set, scored once (900 sequences):} \hl{1.4398}, 95\% interval
+  $[1.357, 1.519]$; held-out 1.4212. Same model ordering as in validation.
+
+  \vspace{0.3em}
+  \textbf{Limitations.} Hyperparameters were chosen on the split we report
+  (cross-validation is 0.002--0.009 worse). Rotary positions came late, with a
+  three-candidate sweep. The sensors were tested only in the tree model. One dataset.
+\end{frame}
+
+\input{slides_sources.tex}

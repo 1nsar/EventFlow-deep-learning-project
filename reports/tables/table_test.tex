@@ -1,15 +1,12 @@
-\begin{tabular}{lrrr}
+\begin{tabular}{lrrrr}
 \toprule
-Model & Log loss & Accuracy & Top-3 \\
+Model & Held-out & Test & Test acc. & Test top-3 \\
 \midrule
-Smoothed $n$-gram & 1.6690 & 0.474 & 0.722 \\
-Gradient-boosted trees & 1.5094 & 0.522 & 0.768 \\
-Recurrent network (GRU) & 1.4782 & 0.519 & 0.782 \\
-Transformer, learned positions & 1.5285 & 0.489 & 0.758 \\
-Transformer, rotary positions & 1.4438 & 0.532 & 0.785 \\
-Ensemble (submitted) & 1.4469 & 0.528 & 0.785 \\
+Smoothed $n$-gram & 1.6298 & 1.6530 & 0.507 & 0.730 \\
+Gradient-boosted trees & 1.4756 & 1.4748 & 0.564 & 0.791 \\
+Recurrent network (GRU) & 1.4400 & 1.4598 & 0.549 & 0.791 \\
+Transformer, learned positions & 1.4889 & 1.4972 & 0.539 & 0.774 \\
+Transformer, rotary positions & 1.4216 & 1.4407 & 0.550 & 0.801 \\
+Ensemble (submitted) & 1.4212 & 1.4398 & 0.558 & 0.802 \\
 \bottomrule
 \end{tabular}
-
-\vspace{0.3em}
-{\footnotesize\itshape Rehearsal on a pseudo test set carved from the training file, not the provided test set.}

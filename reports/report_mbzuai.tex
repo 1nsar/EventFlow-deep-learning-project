@@ -1,0 +1,155 @@
+\documentclass[9pt,a4paper]{extarticle}
+
+% The same report as report.tex in a second design: the navy, sand and cream of
+% the university's website, a grotesque face for the text and a monospaced one
+% for the small labels. The text itself is in report_body.tex.
+
+% ---------------------------------------------------------------- FILL IN --
+\newcommand{\teamname}{Team ZAI}
+\newcommand{\memberA}{Ahmed Waqqas Alawlaqi}
+\newcommand{\memberB}{Ali Saif Almehrzi}
+\newcommand{\memberC}{Insar Tungushbayev}
+\newcommand{\memberD}{Zayed Abdulhadi Amer Abdulhadi AlAhbabi}
+\newcommand{\memberE}{Ali Humaid Sulaiman Yaarobi}
+% The date on the cover. Fixed, so that rebuilding the PDF does not change it.
+\newcommand{\reportdate}{December 10, 2026}
+\newcommand{\repourl}{https://github.com/1nsar/EventFlow-deep-learning-project}
+% ---------------------------------------------------------------------------
+
+\usepackage[margin=1.85cm, headsep=11pt, footskip=24pt]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+
+% ------------------------------------------------------------------ type ---
+\usepackage[no-math]{fontspec}
+\usepackage[sfdefault]{inter}
+\usepackage[scale=0.9]{roboto-mono}
+\usepackage[italic,defaultmathsizes]{mathastext}
+% Inter has no small capitals; event names are set in spaced capitals instead.
+\newfontfamily\capsfont{Inter}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
+  ItalicFont=*-Italic, Scale=0.80, LetterSpace=4]
+\renewcommand{\textsc}[1]{{\capsfont\MakeUppercase{#1}}}
+\linespread{1.10}
+\emergencystretch=1.5em
+
+% ---------------------------------------------------------------- colour ---
+\definecolor{navy}{HTML}{154677}
+\definecolor{dnavy}{HTML}{0C2945}
+\definecolor{sand}{HTML}{E5C687}
+\definecolor{sandl}{HTML}{F5E6CE}
+\definecolor{cream}{HTML}{FAF3E7}
+\definecolor{sandd}{HTML}{85724C}
+\definecolor{ink}{HTML}{3F3F46}
+\definecolor{mute}{HTML}{71717A}
+\newcommand{\figs}{figures_mbzuai}
+\color{ink}
+
+% ---------------------------------------------------------------- layout ---
+\newcommand{\twodigits}[1]{\ifnum#1<10 0\fi\number#1}
+
+\titlespacing*{\section}{0pt}{1.3ex plus .2ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.9ex plus .2ex}{0.35ex}
+\titleformat{\section}{\normalfont\Large\color{dnavy}}
+  {{\ttfamily\footnotesize\color{sandd}\twodigits{\value{section}}}}{0.7em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\setlist{nosep,leftmargin=1.3em}
+\setlist[itemize,1]{label={\raisebox{0.2ex}{\color{sand}\rule{0.4em}{0.4em}}}}
+\captionsetup{font={small,color=ink},labelfont={tt,color=sandd},labelsep=quad,skip=3pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+% Tables: navy rules, heavier at the top and bottom.
+\arrayrulecolor{navy}
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+
+% Running head and foot in the monospaced face.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\ttfamily\scriptsize\color{mute}EventFlow \textperiodcentered\ Temporal event prediction}
+\fancyhead[R]{\ttfamily\scriptsize\color{sandd}\teamname}
+\fancyfoot[R]{\ttfamily\scriptsize\color{sandd}\twodigits{\value{page}}}
+\fancyfoot[L]{\ttfamily\scriptsize\color{mute}AI2210 \textperiodcentered\ Deep Learning \& Neural Networks}
+\makeatletter
+\let\plainhead@rule\relax
+\renewcommand{\headrule}{{\color{sandl}\hrule height 0.6pt width\headwidth}}
+\makeatother
+\renewcommand{\headrulewidth}{0.6pt}
+
+% Reference numbers in the monospaced face, like the other small labels.
+\makeatletter
+\renewcommand{\@biblabel}[1]{{\ttfamily\color{sandd}[#1]}}
+\makeatother
+
+\newcommand{\stat}[2]{\begin{minipage}[t]{0.29\textwidth}\raggedright
+  {\color{sandl}\fontsize{26}{30}\selectfont #1\par}\vspace{3pt}
+  {\ttfamily\fontsize{7.5}{10}\selectfont\color{sand}#2\par}\end{minipage}}
+
+\hypersetup{pdfauthor={Team ZAI: Ahmed Waqqas Alawlaqi, Ali Saif Almehrzi, Insar Tungushbayev, Zayed Abdulhadi Amer Abdulhadi AlAhbabi, Ali Humaid Sulaiman Yaarobi}}
+\hypersetup{pdftitle={EventFlow: Temporal Event Prediction}}
+\begin{document}
+
+% ================================================================= COVER ===
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[navy] (current page.south west) rectangle (current page.north east);
+  \begin{scope}[shift={(current page.south west)}, x=1cm, y=1cm]
+    \clip (0,0) rectangle (\paperwidth,\paperheight);
+    \foreach \i in {0,...,11} {\foreach \j in {0,...,16} {
+      \begin{scope}[shift={(\i*1.9+0.95, \j*1.9+0.95)}, color=navy!90!white, line width=0.5pt]
+        \draw (-0.64,-0.64) rectangle (0.64,0.64);
+        \draw[rotate=45] (-0.64,-0.64) rectangle (0.64,0.64);
+      \end{scope}}}
+  \end{scope}
+\end{tikzpicture}%
+\raggedright
+% Drop the university's logo at reports/assets/mbzuai_logo.pdf and it appears here.
+\IfFileExists{assets/mbzuai_logo.pdf}{\includegraphics[height=1.5cm]{assets/mbzuai_logo.pdf}\par}{}
+\vspace*{4.6cm}
+{\ttfamily\fontsize{9.5}{12}\selectfont\color{sand}AI2210 \textperiodcentered\ Deep Learning \&
+  Neural Networks \textperiodcentered\ Group project\par}
+\vspace{0.9cm}
+{\color{sandl}\fontsize{46}{52}\selectfont EventFlow\par}
+\vspace{0.25cm}
+{\color{sandl}\fontsize{24}{30}\selectfont Temporal event prediction\par}
+\vspace{1.1cm}
+{\color{sand}\rule{1.6cm}{0.9pt}\par}
+\vspace{0.9cm}
+{\color{white}\fontsize{15}{19}\selectfont \teamname\par}
+\vspace{0.5cm}
+{\color{sandl}\fontsize{10.5}{18}\selectfont
+  \memberA\\ \memberB\\ \memberC\\ \memberD\\ \memberE\par}
+\vfill
+\stat{1.4398}{log loss on the provided test set, scored once}\hfill
+\stat{1.4212}{log loss on held-out sequences}\hfill
+\stat{14}{event classes, 6,500 training histories}
+\par\vspace{1.0cm}
+{\color{navy!70!white}\hrule height 0.6pt}
+\vspace{0.45cm}
+{\ttfamily\fontsize{7.5}{10}\selectfont\color{sand}Code and experiment log\hfill\reportdate\par}
+\vspace{0.1cm}
+{\ttfamily\fontsize{8.5}{11}\selectfont\color{sandl}\url{\repourl}\par}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+\input{report_body.tex}
+
+\end{document}

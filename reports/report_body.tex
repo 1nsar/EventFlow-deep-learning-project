@@ -1,0 +1,709 @@
+% The text of the report: every section after the cover. It is shared by the two
+% designs, report.tex and report_mbzuai.tex, which only set the styling, the
+% cover and \figs (the directory the figures are read from).
+% =========================================================== 1 INTRO ======
+\section{Introduction}
+
+Each EventFlow history is a stream of timestamped operational events from one simulated
+system~\cite{brief}. Given the observed prefix of a history, the task is to output a probability
+distribution over the next event among 14 classes, scored by multiclass log loss
+\(\mathrm{LogLoss} = -\frac{1}{N}\sum_i \log p_{i,y_i}\).
+
+Our central finding is that \emph{the event sequence carries almost all of the usable
+signal}. The dataset ships sixteen numerical sensor channels and six categorical
+attributes, but most of them are deterministic functions of the current event, near
+duplicates of each other, or pure noise. Added on top of event history, the eleven
+informative sensors improve a tree model by 0.007 nats --- above its noise floor, but a
+ninth of what summarising the history is worth --- and five columns we had identified as
+noise add nothing further, the control that shows the audit sorted them correctly. The
+gains come instead from representing the history well: how it is summarised, and how the
+model is told about order. One change of the second kind, rotary instead of learned
+absolute positions, turns the Transformer from our weakest learned model into our
+strongest.
+
+We compare five approaches spanning a wide range of complexity --- a count-based
+\(n\)-gram, gradient-boosted trees on engineered causal features, a recurrent network and
+a causal Transformer with two position encodings --- under a validation protocol built to
+match the test regime, and study the result both as a predictor and as a generator.
+Figure~\ref{fig:pipeline} shows the pipeline we submit.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.84\linewidth]{\figs/pipeline.pdf}
+\caption{The submitted pipeline. Blue outlines mark the deep models; the numbers are the
+fitted blend weights.}
+\label{fig:pipeline}
+\end{figure}
+
+% ============================================================ 2 DATA ======
+\section{Data understanding}
+
+The training file holds 1{,}203{,}963 events across 6{,}500 complete histories of 120--250
+events (median 185). The provided test set contains 900 prefixes of 90--250 events.
+The class distribution is heavily skewed: \textsc{recovery} accounts for 26.5\% of events
+and \textsc{control\_alert} for 1.0\%. A uniform prediction scores 2.639 and the class
+prior 2.165, which bounds what the two trivial baselines can achieve.
+
+\subsection{Column audit}
+
+Before building any model we measured what each column contributes, using mutual
+information (MI)~\cite{cover} with the next event on quantile-binned values. The result reshaped the
+rest of the project.
+
+\begin{itemize}
+  \sloppy
+  \item \textbf{\texttt{subsystem} is a deterministic function of \texttt{event\_type}},
+        so it is pure redundancy. The provided template uses it as a feature.
+  \item \textbf{Four categorical columns carry no signal.} \texttt{device\_family} and
+        \texttt{firmware\_channel} are constant within a sequence; \texttt{shift\_code}
+        and \texttt{operator\_group} are sticky random walks. All four have
+        \(\mathrm{MI} < 0.002\) nats with the next event, and conditioning a count table
+        on them \emph{lowered} held-out accuracy (0.546 against 0.551).
+  \item \textbf{Five numerical columns are decoys} (\texttt{telemetry\_ch\_1..4},
+        \texttt{ambient\_index}): \(\mathrm{MI} \le 0.0012\) nats and \(|r| \le 0.12\)
+        with every other column.
+  \item \textbf{Four sensor pairs are redundant}: \(r = 0.80\) for the two vibration
+        channels and \(0.60\)--\(0.61\) for the temperature, coolant/efficiency and
+        load/power pairs.
+  \item \textbf{The informative sensors describe the present, not the future}
+        (Figure~\ref{fig:data}, right). Each of the eleven tells us more about the
+        \emph{current} event than about the \emph{next} one (\texttt{coolant\_flow}:
+        0.104 against 0.097 nats), and the current event is always observed.
+  \item \textbf{Missing values are uninformative}: about 1.5\% of each numeric column,
+        with \(\mathrm{MI}(\#\text{missing}, \text{next}) = 0.0001\).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.40\textwidth}
+  \includegraphics[width=\linewidth]{\figs/data_transitions.pdf}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.44\textwidth}
+  \includegraphics[width=\linewidth]{\figs/data_mi.pdf}
+\end{subfigure}
+\caption{Left: transition probabilities, classes ordered by frequency; the dark diagonal is
+the stickiness. Right: what each sensor knows about the current event and about the next.}
+\label{fig:data}
+\end{figure}
+
+\subsection{Temporal and sequential structure}
+
+Inter-event gaps are bounded in \([0.05, 7.50]\) with median 0.956. They are not Poisson:
+the standard deviation of \(\log\)-gap is 0.805 against 1.283 for an exponential. Fault
+events arrive in bursts --- mean gaps of 1.01 before a \textsc{cooling\_fault} and 1.09
+before a \textsc{temp\_warning}, against 1.40 before a \textsc{routine\_check}.
+
+The sequence is strongly \emph{sticky} (Figure~\ref{fig:data}, left): \(P(\text{next} = \text{current}) = 0.38\), with
+self-transition probabilities of 0.734 for \textsc{recovery} and 0.565 for
+\textsc{cooling\_fault}. Run lengths average 1.61 overall but 3.69 for \textsc{recovery},
+and the single most common trigram, \textsc{recovery}\,$\to$\,\textsc{recovery}\,$\to$\,%
+\textsc{recovery}, accounts for 15.1\% of all trigrams.
+
+One genuinely order-dependent signal survives the audit: \textbf{severity escalates
+within a burst}. For \textsc{vibration\_warning}, mean severity rises 1.37, 1.43, 1.51,
+1.58 across run positions 1--4, and \textsc{temp\_warning} behaves the same way. Severity
+is therefore kept as a model input, although the event class largely predicts it.
+
+Per-sequence class frequencies are over-dispersed (16 times the multinomial variance
+for \textsc{cooling\_fault}), but a sticky Markov chain produces that on its own, and
+Section~\ref{sec:ablations} finds no per-machine regime behind it.
+
+% =================================================== 3 REPRESENTATION =====
+\section{Representation design}
+
+The audit dictates the representation: \textbf{model the event stream, and treat the side
+information as suspect until it earns its place}.
+
+The deep models consume raw tokens --- the event class, the bucketed and log-transformed
+inter-event gap, and the severity --- and learn their own summary of the prefix. The
+gradient-boosted model cannot do that, so it is given an explicit causal summary: the last
+16 events as categorical features; cumulative class frequencies over the prefix;
+exponentially-decayed class counts at half-lives of 10 and 35 events, a short- and a
+long-memory view of the recent mix; events and elapsed time since each class last occurred;
+the current repeat-run length; the last three gaps and their ratio to the running mean; and
+position and elapsed time.
+
+Every one of these is a deterministic function of the current row and earlier rows of the
+same sequence, which removes an entire class of leakage bugs: there is no fitted state in
+the feature layer at all. The redundant and uninformative columns of Section~2 are
+excluded by default and switched back on only as ablation arms.
+
+% ========================================================== 4 MODELS =====
+\section{Models compared}
+
+\paragraph{Smoothed \(n\)-gram (reference).} Hierarchical Dirichlet backoff over event
+tokens: \(p_k(x \mid c) = \big(\mathrm{count}(c,x) + \alpha_k\,p_{k-1}(x \mid c')\big) /
+\big(\mathrm{count}(c) + \alpha_k\big)\), starting from uniform~\cite{mackay,chen}. Unseen contexts fall back
+to shorter ones automatically. It has nothing to learn but counts and is exact for short
+contexts; beyond five events the contexts are too sparse to count.
+
+\paragraph{Gradient-boosted trees (classical).} Histogram-based boosting~\cite{friedman,ke,sklearn} over the feature
+table above, with native categorical handling for the lagged event columns. Strong on
+tabular summaries, but it can only use the history we hand it.
+
+\paragraph{Recurrent network (deep).} A two-layer GRU~\cite{cho} over the token sequence, trained
+with teacher forcing~\cite{williams} to predict the next event at \emph{every} position of every training
+sequence. One pass over a sequence yields up to 250 supervised examples, which is what
+makes training on 6{,}500 sequences practical. It learns its own summary, but the whole
+prefix has to pass through one fixed-size state.
+
+\paragraph{Causal Transformer (deep).} A pre-norm decoder~\cite{vaswani,xiong} with a causal attention mask,
+trained identically. It can attend directly to any earlier event rather than compressing
+the prefix into a fixed state. We run it with two position encodings: a learned embedding
+of the absolute index added to the input, and \emph{rotary} positions~\cite{su}, which rotate each
+query and key by an angle proportional to its index so that an attention score depends
+only on how far apart two events are. Attention has no notion of order of its own, so
+everything rests on that choice (Section~\ref{sec:ablations}).
+
+All parameters are trained from scratch on the training data, in PyTorch~\cite{paszke}; no pretrained weights,
+embeddings or external models are used anywhere, as required.
+
+Finally, the approaches are combined by a \textbf{weighted log-probability ensemble}
+--- a geometric mean of the member distributions~\cite{genest}, which suits log loss because a
+confidently wrong member is pulled back rather than averaged in. Weights are
+non-negative, sum to one, and are fitted on a held-back calibration split by projected
+gradient descent on the simplex~\cite{duchi}.
+
+Each deep approach enters the blend as \emph{one} member, pooled over several training
+seeds~\cite{lakshminarayanan} with uniform weights, since seeds of one architecture are exchangeable; only the
+cross-architecture weights are learned.
+
+% ======================================================== 5 PROTOCOL =====
+\section{Experimental protocol}
+\label{sec:protocol}
+
+Three decisions make the comparisons trustworthy.
+
+\textbf{Split by sequence.} A system's history is never divided between fitting and
+scoring, so local context cannot leak across the split.
+
+\textbf{Score the positions the test set asks about.} Test prefixes are 90--250 events
+long, so validation scores only predictions of events at index \(\geq 90\). This matters,
+and we measured by how much: the order-5 \(n\)-gram, before calibration, scores 1.6300 on
+the test-like positions but 1.6874 when every position is scored, as the provided template does, because
+the first 90 positions of a history are genuinely harder (1.7483 on their own). A number
+produced the template's way is pessimistic by about 0.06 nats and is not comparable with a
+test score.
+
+\textbf{Keep a third split.} \texttt{fit} trains the model, \texttt{inner} is held back
+for early stopping and for fitting the calibration temperature, and \texttt{val} produces
+the reported number. No parameter, stopping epoch, temperature or blend weight is fitted
+on \texttt{val}. Every
+fitted quantity --- \(n\)-gram counts, class priors, gap quantile edges, log-gap
+normalisation, the calibration temperature --- is fitted inside the fold.
+
+\textbf{Where the remaining optimism is, and how large it is.} The hyperparameter sweeps
+score candidates on the same held-out split the tables report, so each selected
+configuration carries a winner's curse~\cite{cawley}. We bounded it rather than pay for a nested
+protocol: the sweeps are small (Table~\ref{tab:hparams}), and cross-validation
+of each selected configuration is worse than its held-out score every time
+(Table~\ref{tab:main}), by 0.002
+(\(n\)-gram), 0.002 (recurrent), 0.003 (rotary Transformer), 0.004 (tabular) and 0.009
+(learned-position Transformer). The clean estimate is the single evaluation on the provided
+test set (Section~\ref{sec:test}).
+
+\begin{table}[t]
+\centering
+\caption{What was tuned: candidates scored on the held-out split, and the spread of their
+scores (lr: learning rate). $^{\S}$Chosen on \texttt{inner}. Fixed for the networks: AdamW, one-cycle schedule,
+weight decay 0.01, batch 64, gradient clipping 1.0, early stopping with patience 7 (at most
+40 epochs for the GRU at lr \(3\times10^{-3}\), 60 for the Transformers). Trees:
+at most 600 iterations, early stopping on a sequence-disjoint split, \(\ell_2 = 1\).}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\input{tables/table_hparams.tex}
+\label{tab:hparams}
+\end{table}
+
+Headline model comparisons use five-fold cross-validation at sequence level with the same
+protocol inside each fold. Probabilities are calibrated by a single temperature~\cite{guo} fitted on
+\texttt{inner}; because log loss rewards calibration directly, this is a small, free and
+entirely legitimate gain. Label smoothing~\cite{muller} was deliberately \emph{not} used: it trains
+towards softened targets, and the metric is the log loss on the hard ones.
+
+The pipeline is covered by tests, including a causality test that corrupts the second half
+of a sequence and asserts that every earlier row's features are unchanged.
+
+% ========================================================= 6 RESULTS =====
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+\centering
+\caption{Reference points, sorted by score. All numbers use the protocol of
+Section~\ref{sec:protocol}. $^{\star}$the selected order; $^{\ddagger}$our reproduction of
+the provided notebook's model, with the optimiser given enough iterations to converge.}
+\input{tables/table_baselines.tex}
+\label{tab:baselines}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Main model comparison, each model in the configuration its sweep selected.
+``Held-out'' is that configuration on the reported split; ``CV mean'' and $\pm$ are its
+mean and standard deviation over five sequence-level folds, with accuracy from the same
+folds. The controlled experiments of Table~\ref{tab:ablations} use the configuration from
+before tuning, at one size and seed, so their reference rows differ (GRU 1.4589,
+Transformers 1.5171 and 1.4430).}
+\input{tables/table_main.tex}
+\label{tab:main}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.43\textwidth}
+  \includegraphics[width=\linewidth]{\figs/ladder.pdf}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.48\textwidth}
+  \includegraphics[width=\linewidth]{\figs/position_encoding.pdf}
+\end{subfigure}
+\caption{Left: from the class prior to the submitted blend. Right: the architecture study at
+one size, seed and budget; only the position encoding separates the grey and blue
+Transformers.}
+\label{fig:results}
+\end{figure}
+
+Table~\ref{tab:baselines} is sorted by score, and the sort is the finding: the provided
+template lands between the order-1 and order-2 count models. Everything the sixteen
+sensors and six categorical columns contribute at a single row is worth less than one
+extra event of history. The count model itself saturates at order 4--5.
+
+Table~\ref{tab:main} gives the main comparison. The ordering is the same under log loss
+and accuracy, and on the held-out split as under cross-validation. Two features of it are
+worth more than the ranking itself.
+
+First, the largest gap is not between the learned models but between counting and
+learning. Under cross-validation the best count-based model and the worst learned one
+differ by 0.119 nats; the best and worst learned model differ by 0.075. Leaving the
+discrete-state regime at all
+buys more than any subsequent choice of architecture within it
+(Figure~\ref{fig:results}, left).
+
+Second, the two Transformers bracket every other learned model, and they differ in one
+thing. With learned absolute positions the Transformer is the weakest learned model,
+behind the GRU in every fold (0.055 on average). With rotary positions it is the strongest, ahead of
+the GRU by \(0.0204 \pm 0.0008\) across folds --- the same sign and nearly the same size
+five times out of five. We first read the Transformer's deficit as a verdict on attention
+with only 6{,}500 sequences; Section~\ref{sec:ablations} shows it was a verdict on how
+we had encoded position.
+
+Every comparison is paired, on identical splits: the level moves by \(\pm 0.004\) between
+folds, but the \emph{difference} between two models on one fold is far steadier (the
+ensemble beats its best member by \(0.0058 \pm 0.0006\)).
+
+% ==================================================== 6b FINAL MODEL =====
+\section{The submitted model}
+\label{sec:final}
+
+A single training run of a deep model is not a result. Table~\ref{tab:seeds} gives the
+seed spread for the deep architectures, in both the configuration the sweeps used and the
+one we submit, and what pooling the submitted runs is worth.
+
+\begin{table}[t]
+\centering
+\caption{Seed-to-seed spread of the deep models. The sweep configuration is the one every
+ablation was run with, so its spread is their noise floor; the submitted configuration is
+the one actually pooled.}
+\input{tables/table_seeds.tex}
+\label{tab:seeds}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{The submitted model. ``Alone'' is each member on its own, ``weight'' its fitted
+blend weight, and the last column what the blend loses if that member is dropped and the
+weights refitted without it. The confidence interval resamples whole sequences.}
+\input{tables/table_final.tex}
+\label{tab:final}
+\end{table}
+
+Two results in Table~\ref{tab:seeds} changed what we submit. Seeds of one architecture
+differ by very little individually --- the five GRU runs span 1.4537 to 1.4557, a
+standard deviation of 0.0008 --- yet pooling them is worth 0.0148, eighteen times that
+spread. The same holds for both Transformers (0.0179 from three learned-position seeds,
+0.0118 from five rotary seeds). The members agree on the easy rows and disagree on the hard
+ones, which is the condition under which averaging in log space helps.
+
+That is twice what blending \emph{different} single-seed models was worth over its
+best member (0.006, Section~\ref{sec:results}), so the submitted model is structured the
+other way round from our first design: each architecture is pooled over seeds into one
+member, and only then do the five members enter a weighted blend. Five seeds each of the
+GRU and the rotary Transformer and three of the learned-position Transformer are pooled
+uniformly; the tabular member is re-fitted on all 1.2M rows rather than the sweep's
+subsample, worth a further 0.0093.
+
+Table~\ref{tab:final} is the result. The
+blend puts 0.77 on the rotary pool, 0.17 on the GRU pool, 0.07 on the trees and nothing on
+the n-gram or the learned-position Transformer (0.78, 0.19 and 0.03 when refitted for the
+test run). Removing the rotary pool costs 0.0162;
+removing any other member costs at most \(10^{-4}\), and the blend is 0.0004 better than
+the rotary pool alone --- nothing we can resolve. The defensible claim is therefore
+narrow: the submitted prediction is, to the precision of our evaluation, five pooled
+rotary Transformers.
+
+\sloppypar
+The final blend scores \textbf{1.4212} on the held-out split (accuracy 0.539, top-3
+0.802), with a 95\% sequence-level bootstrap~\cite{efron} interval of \([1.4115, 1.4309]\): wide enough
+that little below 0.005 is resolved unless the comparison is paired.
+
+% ======================================================= 7 ABLATIONS =====
+\section{Controlled experiments}
+\label{sec:ablations}
+
+\begin{table}[t]
+\centering
+\caption{One-factor-at-a-time studies. $\Delta$ is relative to the first row of each
+block. $^{\dagger}$This row is an accelerator artefact, not an architectural result; it is
+kept and labelled because the text discusses it.}
+\footnotesize
+\input{tables/table_ablations.tex}
+\label{tab:ablations}
+\end{table}
+
+Each block of Table~\ref{tab:ablations} varies one factor and holds everything else
+fixed. We measured the noise floor rather than guessing it. The same tabular
+configuration re-fitted with four different random states gives
+\(1.4882 \pm 0.0008\) (range 1.4871--1.4890), and the deep models spread by
+\(\pm 0.003\) over seeds (Table~\ref{tab:seeds}). Taking twice the spread as a
+threshold, \textbf{tabular differences below about 0.0016 and deep differences below
+about 0.006 are not interpretable}. Several rows in the table fall below that line, and we
+say so where they do.
+
+\textbf{How far back the useful context reaches.} The tabular model barely notices the
+difference between 4 and 32 lagged events (0.008 in total, and monotone). The
+Transformer's attention window is far more informative, because it isolates the question
+cleanly: a 2-step window is catastrophic (\(+0.084\)), 8 steps recovers almost all of it,
+32 steps is the best setting --- and \emph{unrestricted} attention is worse than a
+32-step window by 0.021. The useful horizon is roughly 10--30 events. That unrestricted
+attention is \emph{worse}, however, turned out to be a property of the position encoding
+and not of long context: see the architecture block below.
+
+\textbf{What the features are for.} Removing the aggregate history --- cumulative class
+frequencies, decayed counts, time since each class --- costs 0.060, and reducing the
+model to event lags alone costs 0.069. Those are by far the largest effects in the table:
+what matters is not the raw lags but the \emph{summary} of the prefix, which is precisely
+what the deep models construct for themselves. Timing (0.002) is marginal in the tabular
+model and severity (0.001) is inside its noise floor.
+
+\textbf{The sensors, and the control that interprets them.} Switching the eleven
+informative sensors on improves the tabular model by 0.0067, four times its noise
+threshold: a real gain, though a ninth of what the aggregate history is worth. The control
+is the next row. Adding the five columns the audit called decoys, with missing-value
+indicators, moves the loss by a further 0.0004, well inside the noise floor. The audit
+therefore sorted the columns correctly: the informative sensors carry a little signal
+beyond the event history and the decoys none. We left the sensors out of the submitted
+model, where the tree member holds 0.07 of the blend, and did not give them to the deep
+models; Section~\ref{sec:conclusions} returns to this.
+
+\textbf{The recurrent model agrees, through a different route.} Giving the GRU the
+inter-event gaps is worth 0.014; giving it severity is worth 0.000 either way. Two
+model families with different inductive biases reach the same ranking of these two
+inputs: timing matters a little, severity does not.
+
+\textbf{Architecture: an explanation we had to withdraw.} The GRU beats the
+learned-position Transformer by 0.058, and we first concluded that with 6{,}500 sequences
+a recurrent state is a stronger prior than learning what to attend to. Two later rows say
+otherwise (\texttt{scripts/course\_architectures.py}). \emph{Convolutions:} six blocks of
+dilated causal convolutions~\cite{bai}, reaching 253 steps with 0.6M parameters, score 1.4523 ---
+level with the GRU and the LSTM~\cite{hochreiter}, so three different ways of summarising the prefix land
+within 0.007 of each other. \emph{Position:} giving the same Transformer rotary positions
+moves it from 1.5171 to 1.4430 (1.4353 on a second seed), 0.016 \emph{better} than the
+GRU and well beyond the deep noise floor. Rotary positions need a hand-written attention
+block, so that block was also run with learned positions as a control: it scores 1.5153,
+where the library layer does, so the 0.074 belongs to the encoding (Figure~\ref{fig:results}, right). The mechanism fits
+the data: what predicts the next event is what happened how many steps ago, and a learned
+embedding gives every index its own vector, so the same local pattern has to be relearned
+at each offset. With rotary positions the 32-step window is no longer better than the
+full prefix (1.4451 against 1.4430): the window had been compensating for the encoding.
+
+The LSTM row is a backend artefact, not an architectural result. On Metal (MPS) the LSTM
+scored 0.153 worse than the GRU at a comparable \emph{training} loss; the same configuration
+and seed (\texttt{scripts/check\_lstm\_backend.py}) reach an inner loss of \textbf{1.6100 on
+MPS against 1.4663 on the CPU}, while the GRU gives 1.4658 and 1.4659. On the CPU the LSTM
+scores 1.4558, inside the noise floor of the GRU's 1.4589. An accelerator can silently
+return a plausible wrong number, so both new architectures were checked to give the same
+logits and gradients on the two backends before their runs were trusted.
+
+\textbf{Which positions to train on.} Only positions \(\geq 90\) are scored, so it is
+tempting to compute the loss only there. It is a mistake: restricting the loss to the
+scored region costs 0.016, and restricting it to positions \(\geq 45\) costs 0.003.
+Early positions teach the same transition structure.
+
+\textbf{Is there anything left to find?} \emph{Features:} six further groups (event pairs,
+prefix summaries, recurrence gaps, a successor cache, clock encodings, stacked \(n\)-gram
+probabilities) were each added alone to the tabular model
+(\texttt{scripts/feature\_audit.py}); none is a gain.
+\emph{Capacity:} GRUs of 0.7M, 2.3M and 2.5M parameters score 1.4589, 1.4635 and 1.4646
+against 1.4557 for the selected 0.19M model. \emph{The data itself}
+(\texttt{scripts/data\_ceiling.py}): a 10-event count table is 0.002 more accurate than a
+2-event one, and adapting the transition table to a sequence's own first half gains under
+0.001 nats. The pooled GRU is calibrated (mean top probability 0.531, accuracy 0.534), and
+Fano's inequality~\cite{cover} gives a ceiling: 90\% accuracy would need \(H \le 0.58\) nats, while the
+most favourable estimate we can construct, the entropy given a ten-event context on the 8\%
+of rows where one has support, is 1.19 (a ceiling of 75\%). These checks came
+before the rotary result, and we concluded from them that the remaining loss was in the
+data. For accuracy that held (0.534 to 0.539); for log loss it was premature, because the
+audit had varied capacity and features but not the inductive bias.
+
+% ================================================== 7b TEST SET =========
+\section{The one-shot test evaluation}
+\label{sec:test}
+
+The test set is scored exactly once, by the only script permitted to read it
+(\texttt{eventflow/final\_test.py}), which refuses to overwrite an existing result file:
+re-scoring after seeing a first number would let the test set influence the model. For the final fit, 90\% of the training sequences train
+the members and 10\% are held back for early stopping and calibration; no validation split
+is kept, since nothing remains to be chosen.
+
+The same function was first rehearsed on a \emph{pseudo} test set carved out of the
+training file, with one prediction per sequence from a 90--249 event prefix; it scored 1.447.
+
+Table~\ref{tab:test} puts the result on the provided test set next to the held-out score
+of the same members: the submitted ensemble scores \textbf{1.4398}. The brief's reference
+scores on this test set are about 2.64 (uniform), 1.81 (previous-event table) and 1.75
+(template)~\cite{brief}. With one prediction for each of 900 sequences, against 122{,}705 scored
+validation rows, its bootstrap 95\% interval is wide, \([1.357, 1.519]\), and contains both
+the held-out estimate of 1.4212 and the rehearsal. The test score is 0.019 above the
+held-out one, the direction selection optimism predicts, but a gap of that size cannot be
+told from zero with 900 predictions. The models are ordered by log loss as in validation,
+and the rotary Transformer again carries the blend. Accuracy orders them differently: the
+tree model has the highest top-1 (0.564) and only the fourth-best log loss.
+
+\begin{table}[t]
+\centering
+\caption{The provided test set, scored once: one prediction for each of 900 sequences.
+``Held-out'' is the same member, built by the same recipe, on the validation split
+(Table~\ref{tab:final}).}
+\input{tables/table_test.tex}
+\label{tab:test}
+\end{table}
+
+% =================================================== 8 ERROR ANALYSIS ====
+\section{Error analysis}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.40\textwidth}
+  \includegraphics[width=\linewidth]{\figs/error_by_current_event}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.40\textwidth}
+  \includegraphics[width=\linewidth]{\figs/error_vs_prefix}
+\end{subfigure}
+\caption{Left: difficulty tracks how sticky the current state is. Right: log loss against
+prefix length, against the count-based reference.}
+\label{fig:errors}
+\end{figure}
+
+Three facts organise the errors (Figure~\ref{fig:errors}) of a single rotary Transformer,
+one of the five seeds pooled into the member that carries the blend.
+
+\textbf{Difficulty is stickiness.} The model's loss at a row is almost perfectly predicted
+by one number: how often the current event repeats itself. \textsc{recovery} repeats 74\%
+of the time and costs 1.03 nats; \textsc{load\_increase} repeats 7\% and costs 1.99, and
+the orderings by loss and by repeat probability are nearly identical. This bounds what any
+model can do here: in a self-sustaining state the next event is close to determined, and
+just after leaving one the prefix says little about which of thirteen alternatives follows.
+
+\textbf{The loss is concentrated in the common classes, not the rare ones.} Rare classes
+are individually expensive (\textsc{control\_alert} 4.39 nats) but contribute little to
+the total (2.5\%); half of it comes from the four commonest classes, with
+\textsc{maintenance\_check} alone at 15\%. Three classes are never the top-1 prediction (\textsc{control\_alert},
+\textsc{pressure\_warning}, \textsc{routine\_check}); under log loss that is correct ---
+each is under 1.3\% of rows and never the mode of any context --- and it is why accuracy
+is the wrong headline metric here.
+
+\textbf{More history does not help beyond the first hundred events.} Loss against prefix
+length is flat: 1.422 at 90--109 events and 1.422 at 210--229. The n-gram's curve has the same shape,
+shifted up by a near-constant 0.20. Both agree with the attention-window ablation: by
+event 90 the model already has all the context the process offers.
+
+The sequence model earns its margin over the n-gram on the non-sticky classes
+(\textsc{sensor\_reset} \(+0.31\), \textsc{cooling\_activated} \(+0.26\)) and least on
+\textsc{recovery} (\(+0.14\)): on the transitions, not on the plateaus.
+
+% ====================================================== 9 GENERATION =====
+\section{Generative event-sequence analysis}
+
+The next-event model is also a generator: sample from the predicted distribution, append
+the sample to the history, and repeat. The generator is the selected GRU, retrained to
+predict event identity and the next gap bucket jointly and without severity, which a
+generated event does not have. We roll it forward from 300
+held-out prefixes of 90--200 events, drawing 20 continuations of 50 steps from each ---
+6{,}000 generated continuations in total --- and compare them with the real continuations
+of the same prefixes.
+
+We report ten measures covering five aspects of sequence quality: \textbf{marginal}
+(Jensen--Shannon divergence~\cite{lin} between unigram distributions); \textbf{sequential} (JS
+divergence between bigram and trigram distributions); \textbf{longer-range} (JS divergence
+between run-length distributions, and between pairs of events ten steps apart);
+\textbf{diversity and memorisation} (unique 4-gram ratio, exact-duplicate rate, and the
+share of generated 5-grams that occur in the training sequences); and \textbf{temporal}
+(Kolmogorov--Smirnov distance between inter-arrival and between burst-length
+distributions). The \(n\)-gram statistics are computed on a generated corpus the size of
+the real one, 300 continuations, because both shrink as a corpus grows.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{\figs/rollouts.pdf}
+\caption{One held-out prefix, its real continuation and three sampled rollouts. A shaded
+cell repeats the event before it. \textsc{rec} recovery; \textsc{vib}, \textsc{tmp},
+\textsc{prs} vibration, temperature and pressure warnings; \textsc{mnt}, \textsc{rtn}
+maintenance and routine checks; \textsc{clf}, \textsc{con} cooling fault and activation;
+\textsc{cmp} component replaced; \textsc{ems} emergency stop; \textsc{ld}$\pm$ load
+change; \textsc{snr} sensor reset.}
+\label{fig:rollouts}
+\end{figure}
+
+Figure~\ref{fig:rollouts} shows one prefix. All three samples carry on the
+\textsc{recovery} burst as the real sequence does, then diverge from it and from each
+other, with bursts of realistic length and none copying the real continuation.
+
+That the sequential, run-length and burst diagnostics are order-sensitive is not argued
+but measured. Table~\ref{tab:generation} carries a \textbf{control}: the real continuations
+with their events shuffled. Its unigram distribution and its gaps are exact by construction, so a
+frequency-matching diagnostic must score it perfectly, while every order-sensitive one
+must reject it.
+
+\begin{table}[t]
+\centering
+\caption{Generative diagnostics by decoding strategy. The first five columns are JS
+divergences from the real continuations; lower is closer, except the unique-4-gram ratio,
+which should match the real value in the last row. The shuffled-real control must pass the
+marginal diagnostic and fail the order-sensitive ones.}
+\footnotesize
+\input{tables/table_generation.tex}
+\label{tab:generation}
+\end{table}
+
+The control behaves as designed. Shuffling the real continuations leaves the unigram divergence at 0.0003 --- the
+best value in the column, better than any real generator --- while the bigram divergence
+rises to 0.099, the trigram to 0.240, the run-length divergence to 0.020 and the
+burst-length KS distance to 0.079. The order-sensitive diagnostics reject it, by factors
+from 4 (trigram) to 140 (run length) against ancestral sampling; the marginal one endorses
+it.
+
+Against that control, ancestral sampling is good. Its
+bigram divergence is 0.0072 and its trigram divergence 0.060, roughly fourteen and four
+times \emph{closer} to the real distribution than the shuffled control; its run-length
+divergence is 0.00014, two orders of magnitude below the control's. The model has learned
+the local ordering structure, not just the class mix. Further out the advantage narrows:
+for pairs of events ten steps apart it is 0.009 against the control's 0.021, as expected
+of a process whose useful memory is 10--30 events.
+
+Sharpening the distribution, by temperature or by truncation~\cite{holtzman}, hurts on
+every diagnostic. At temperature 0.7, and then with only the top 3 classes kept, the
+unique 4-gram ratio falls from 0.296 at \(T=1\) to 0.174 and 0.090, against 0.290 in the
+real continuations, and the share of generated 5-grams that occur in training rises from
+0.936 to 0.982 and 0.999. Raising the temperature to 1.3 over-diversifies (0.409) and
+more than triples the bigram divergence. Greedy decoding is deterministic, so the 20 continuations
+of a prefix are one sequence (the 0.954 duplicate rate); it visits 3.7 distinct events
+per continuation against 9.7 when sampled, and its inter-arrival KS distance is 0.447
+against 0.033.
+
+Ancestral sampling shows neither low diversity nor memorisation: its unique-4-gram ratio
+matches the real continuations (0.296 against 0.290), no continuation is duplicated, and
+its 5-grams occur in the training sequences as often as real held-out ones do (0.936
+against 0.942). Where it falls short is the trigram divergence, 0.060, still a quarter
+of the shuffled control's, and the generated gaps, which run 10\% long (mean 1.24
+against 1.13).
+
+% ===================================================== 10 CONCLUSIONS ====
+\section{Limitations and conclusions}
+\label{sec:conclusions}
+
+\textbf{What we would tell someone starting this task.} The largest gain available is
+leaving the discrete-state regime: 0.119 nats. The second is to check how the model is
+told about order before judging the architecture: 0.074 for the Transformer, from one
+design choice. The third is free --- pool several seeds of whatever model you end up with
+(0.012--0.018). The fourth is to
+train on every position rather than only the scored ones (0.016). Capacity, hyperparameter
+tuning and ensembling across families together bought less than any one of those.
+
+\textbf{Limitations.} Four we consider material.
+
+\emph{Selection optimism.} Hyperparameters were chosen on the held-out split we then
+report (Section~\ref{sec:protocol}); cross-validation puts the rotary Transformer at
+\(1.4377 \pm 0.0033\) against 1.4344 there, a few thousandths.
+
+\emph{A late result.} Rotary positions were tried last, after the other choices were
+frozen, with a three-candidate sweep; the generative analysis still rolls out the GRU.
+
+\emph{The sensors were tested in one model only.} They are worth 0.007 to the tree model
+and were never given to the deep models that carry the blend. A model that consumed the
+sensor series as a series, rather than at the last row, is the first thing we would try
+next.
+
+\emph{Single-domain, single-dataset.} Every conclusion is about one 6{,}500-sequence
+corpus; what transfers is the method --- decoy controls, a measured noise floor, paired
+comparison, a shuffled-real generative control.
+
+\textbf{Conclusion.} A four-layer Transformer with rotary positions over event identity,
+inter-event timing and severity, pooled over five seeds and blended with a GRU pool and a
+gradient-boosted tabular model, predicts the next event at \(1.4212\) nats on held-out sequences and \(1.4398\) on the
+provided test set, against 2.165 for the class prior and 1.6298 for the best count-based
+model. That is a 34\% reduction in log loss from the prior; the remaining error is dominated
+by rows where the process has just left a self-sustaining state.
+
+% ========================================================= REFERENCES =====
+% Listed in the order they are first cited. Not counted in the page limit.
+\clearpage
+{\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1.5pt}
+\bibitem{brief} AI2210 Deep Learning \& Neural Networks. \emph{Group project. EventFlow:
+  temporal event prediction}. Project brief and dataset, MBZUAI, 2026.
+\bibitem{cover} T. M. Cover and J. A. Thomas. \emph{Elements of Information Theory}, 2nd
+  edition. Wiley, 2006.
+\bibitem{mackay} D. J. C. MacKay and L. C. Bauman Peto. A hierarchical Dirichlet language
+  model. \emph{Natural Language Engineering}, 1(3):289--308, 1995.
+\bibitem{chen} S. F. Chen and J. Goodman. An empirical study of smoothing techniques for
+  language modeling. \emph{Computer Speech \& Language}, 13(4):359--393, 1999.
+\bibitem{friedman} J. H. Friedman. Greedy function approximation: a gradient boosting
+  machine. \emph{The Annals of Statistics}, 29(5):1189--1232, 2001.
+\bibitem{ke} G. Ke et al. LightGBM: a highly efficient gradient boosting decision tree.
+  In \emph{Advances in Neural Information Processing Systems 30}, 2017.
+\bibitem{sklearn} F. Pedregosa et al. Scikit-learn: machine learning in Python.
+  \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
+\bibitem{cho} K. Cho et al. Learning phrase representations using RNN encoder--decoder for
+  statistical machine translation. In \emph{Proceedings of EMNLP}, pages 1724--1734, 2014.
+\bibitem{williams} R. J. Williams and D. Zipser. A learning algorithm for continually
+  running fully recurrent neural networks. \emph{Neural Computation}, 1(2):270--280, 1989.
+\bibitem{vaswani} A. Vaswani et al. Attention is all you need. In \emph{Advances in Neural
+  Information Processing Systems 30}, 2017.
+\bibitem{xiong} R. Xiong et al. On layer normalization in the Transformer architecture. In
+  \emph{Proceedings of the 37th International Conference on Machine Learning}, PMLR
+  119:10524--10533, 2020.
+\bibitem{su} J. Su, Y. Lu, S. Pan, A. Murtadha, B. Wen and Y. Liu. RoFormer: enhanced
+  Transformer with rotary position embedding. arXiv:2104.09864, 2021.
+\bibitem{paszke} A. Paszke et al. PyTorch: an imperative style, high-performance deep
+  learning library. In \emph{Advances in Neural Information Processing Systems 32}, 2019.
+\bibitem{genest} C. Genest and J. V. Zidek. Combining probability distributions: a critique
+  and an annotated bibliography. \emph{Statistical Science}, 1(1):114--135, 1986.
+\bibitem{duchi} J. Duchi, S. Shalev-Shwartz, Y. Singer and T. Chandra. Efficient
+  projections onto the $\ell_1$-ball for learning in high dimensions. In \emph{Proceedings
+  of the 25th International Conference on Machine Learning}, pages 272--279, 2008.
+\bibitem{lakshminarayanan} B. Lakshminarayanan, A. Pritzel and C. Blundell. Simple and
+  scalable predictive uncertainty estimation using deep ensembles. In \emph{Advances in
+  Neural Information Processing Systems 30}, 2017.
+\bibitem{cawley} G. C. Cawley and N. L. C. Talbot. On over-fitting in model selection and
+  subsequent selection bias in performance evaluation. \emph{Journal of Machine Learning
+  Research}, 11:2079--2107, 2010.
+\bibitem{guo} C. Guo, G. Pleiss, Y. Sun and K. Q. Weinberger. On calibration of modern
+  neural networks. In \emph{Proceedings of the 34th International Conference on Machine
+  Learning}, PMLR 70:1321--1330, 2017.
+\bibitem{muller} R. M\"uller, S. Kornblith and G. Hinton. When does label smoothing help?
+  In \emph{Advances in Neural Information Processing Systems 32}, 2019.
+\bibitem{efron} B. Efron and R. J. Tibshirani. \emph{An Introduction to the Bootstrap}.
+  Chapman \& Hall, 1993.
+\bibitem{bai} S. Bai, J. Z. Kolter and V. Koltun. An empirical evaluation of generic
+  convolutional and recurrent networks for sequence modeling. arXiv:1803.01271, 2018.
+\bibitem{hochreiter} S. Hochreiter and J. Schmidhuber. Long short-term memory.
+  \emph{Neural Computation}, 9(8):1735--1780, 1997.
+\bibitem{lin} J. Lin. Divergence measures based on the Shannon entropy. \emph{IEEE
+  Transactions on Information Theory}, 37(1):145--151, 1991.
+\bibitem{holtzman} A. Holtzman, J. Buys, L. Du, M. Forbes and Y. Choi. The curious case of
+  neural text degeneration. In \emph{International Conference on Learning Representations},
+  2020.
+\end{thebibliography}}

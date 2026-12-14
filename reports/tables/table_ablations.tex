@@ -1,48 +1,53 @@
-\begin{tabular}{llrr}
+\begin{tabular}[t]{@{\hspace{0.9em}}lrr@{}}
 \toprule
-Study & Variant & Log loss & $\Delta$ \\
+\multicolumn{1}{@{}l}{Study and variant} & Log loss & $\Delta$ \\
 \midrule
-\multicolumn{4}{l}{\itshape Context length (tabular model)} \\
-& last 4 events & 1.4896 & +0.0025 \\
-& last 8 events & 1.4885 & +0.0013 \\
-& last 16 events (reference) & 1.4871 & +0.0000 \\
-& last 32 events & 1.4811 & -0.0060 \\
+\multicolumn{3}{@{}l}{\itshape Context length (tabular model)} \\
+last 4 events & 1.4896 & +0.0025 \\
+last 8 events & 1.4885 & +0.0013 \\
+last 16 events (reference) & 1.4871 & +0.0000 \\
+last 32 events & 1.4811 & -0.0060 \\
 \addlinespace
-\multicolumn{4}{l}{\itshape Attention window (Transformer)} \\
-& 2 steps & 1.6008 & +0.0837 \\
-& 8 steps & 1.5022 & -0.0149 \\
-& 32 steps & 1.4964 & -0.0207 \\
-& full prefix (reference) & 1.5171 & +0.0000 \\
+\multicolumn{3}{@{}l}{\itshape Attention window (Transformer)} \\
+2 steps & 1.6008 & +0.0837 \\
+8 steps & 1.5022 & -0.0149 \\
+32 steps & 1.4964 & -0.0207 \\
+full prefix (reference) & 1.5171 & +0.0000 \\
 \addlinespace
-\multicolumn{4}{l}{\itshape Feature groups (tabular model)} \\
-& all (reference) & 1.4871 & +0.0000 \\
-& without aggregate history & 1.5468 & +0.0597 \\
-& without timing & 1.4896 & +0.0025 \\
-& without severity & 1.4880 & +0.0009 \\
-& event lags only & 1.5558 & +0.0686 \\
-& with sensor readings & 1.4804 & -0.0067 \\
-& with sensors and decoy columns & 1.4800 & -0.0071 \\
+\multicolumn{3}{@{}l}{\itshape Feature groups (tabular model)} \\
+all (reference) & 1.4871 & +0.0000 \\
+without aggregate history & 1.5468 & +0.0597 \\
+without timing & 1.4896 & +0.0025 \\
+without severity & 1.4880 & +0.0009 \\
+event lags only & 1.5558 & +0.0686 \\
+with sensor readings & 1.4804 & -0.0067 \\
+with sensors and decoy columns & 1.4800 & -0.0071 \\
+\bottomrule
+\end{tabular}
+\hfill
+\begin{tabular}[t]{@{\hspace{0.9em}}lrr@{}}
+\toprule
+\multicolumn{1}{@{}l}{Study and variant} & Log loss & $\Delta$ \\
+\midrule
+\multicolumn{3}{@{}l}{\itshape Inputs to the recurrent model} \\
+events, gaps, severity (reference) & 1.4589 & +0.0000 \\
+events and gaps & 1.4586 & -0.0004 \\
+events and severity & 1.4726 & +0.0136 \\
+events only & 1.4726 & +0.0137 \\
 \addlinespace
-\multicolumn{4}{l}{\itshape Inputs to the recurrent model} \\
-& events, gaps, severity (reference) & 1.4589 & +0.0000 \\
-& events and gaps & 1.4586 & -0.0004 \\
-& events and severity & 1.4726 & +0.0136 \\
-& events only & 1.4726 & +0.0137 \\
+\multicolumn{3}{@{}l}{\itshape Architecture} \\
+GRU (reference) & 1.4589 & +0.0000 \\
+LSTM, Metal backend$^{\dagger}$ & 1.6116 & +0.1527 \\
+LSTM, CPU backend & 1.4558 & -0.0032 \\
+Dilated causal convolutions & 1.4523 & -0.0067 \\
+Transformer, learned positions & 1.5171 & +0.0581 \\
+\quad same, hand-written attention (control) & 1.5153 & +0.0564 \\
+Transformer, rotary positions & 1.4430 & -0.0160 \\
+\quad same, 32-step window & 1.4451 & -0.0138 \\
 \addlinespace
-\multicolumn{4}{l}{\itshape Architecture} \\
-& GRU (reference) & 1.4589 & +0.0000 \\
-& LSTM, Metal backend$^{\dagger}$ & 1.6116 & +0.1527 \\
-& LSTM, CPU backend & 1.4558 & -0.0032 \\
-& Dilated causal convolutions & 1.4523 & -0.0067 \\
-& Transformer, learned positions & 1.5171 & +0.0581 \\
-& \quad same, hand-written attention (control) & 1.5153 & +0.0564 \\
-& Transformer, rotary positions & 1.4430 & -0.0160 \\
-& \quad same, 32-step window & 1.4451 & -0.0138 \\
-\addlinespace
-\multicolumn{4}{l}{\itshape Positions the loss is computed on} \\
-& all positions (reference) & 1.4589 & +0.0000 \\
-& positions $\geq 45$ & 1.4621 & +0.0031 \\
-& positions $\geq 90$ & 1.4749 & +0.0159 \\
-\addlinespace
+\multicolumn{3}{@{}l}{\itshape Positions the loss is computed on} \\
+all positions (reference) & 1.4589 & +0.0000 \\
+positions $\geq 45$ & 1.4621 & +0.0031 \\
+positions $\geq 90$ & 1.4749 & +0.0159 \\
 \bottomrule
 \end{tabular}

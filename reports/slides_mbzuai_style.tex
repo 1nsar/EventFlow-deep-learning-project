@@ -1,0 +1,154 @@
+% The second deck design: the navy, sand and cream of the university's website,
+% a grotesque face for the text and a monospaced one for the small labels.
+% Read by slides_mbzuai.tex and slides_mbzuai_lean.tex.
+
+% ---------------------------------------------------------------- FILL IN --
+\newcommand{\teamname}{Team ZAI}
+\newcommand{\memberA}{Ahmed Waqqas Alawlaqi}
+\newcommand{\memberB}{Ali Saif Almehrzi}
+\newcommand{\memberC}{Insar Tungushbayev}
+\newcommand{\memberD}{Zayed Abdulhadi Amer Abdulhadi AlAhbabi}
+\newcommand{\memberE}{Ali Humaid Sulaiman Yaarobi}
+% The date on the cover. Fixed, so that rebuilding the PDF does not change it.
+\newcommand{\reportdate}{December 10, 2026}
+% ---------------------------------------------------------------------------
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+
+% ------------------------------------------------------------------ type ---
+\usepackage[no-math]{fontspec}
+\usepackage[sfdefault]{inter}
+\usepackage[scale=0.9]{roboto-mono}
+\usepackage[italic,defaultmathsizes]{mathastext}
+% Inter has no small capitals; event names are set in spaced capitals instead.
+\newfontfamily\capsfont{Inter}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
+  ItalicFont=*-Italic, Scale=0.80, LetterSpace=4]
+\renewcommand{\textsc}[1]{{\capsfont\MakeUppercase{#1}}}
+
+% ---------------------------------------------------------------- colour ---
+\definecolor{navy}{HTML}{154677}
+\definecolor{dnavy}{HTML}{0C2945}
+\definecolor{sand}{HTML}{E5C687}
+\definecolor{sandl}{HTML}{F5E6CE}
+\definecolor{cream}{HTML}{FAF3E7}
+\definecolor{sandd}{HTML}{85724C}
+\definecolor{ink}{HTML}{3F3F46}
+\definecolor{mute}{HTML}{71717A}
+\definecolor{good}{HTML}{2E7D5B}
+\definecolor{bad}{HTML}{D92E33}
+\definecolor{accent}{HTML}{154677}
+\definecolor{second}{HTML}{B07D1C}
+\colorlet{verdict}{navy}  % the verdicts in the column audit
+\newcommand{\figs}{figures_mbzuai}
+
+\newcommand{\hl}[1]{\textcolor{navy}{\textbf{#1}}}
+
+% ---------------------------------------------------------------- layout ---
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=1.5em, text margin right=1.5em}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=dnavy}
+\setbeamerfont{frametitle}{size=\Large,series=\mdseries}
+\setlength{\tabcolsep}{3.5pt}
+\linespread{1.08}
+\arrayrulecolor{navy}
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+
+\newcommand{\twodigits}[1]{\ifnum#1<10 0\fi\number#1}
+
+% A navy bar along the top edge of every content slide.
+\setbeamertemplate{background}{%
+  \vbox to \paperheight{{\color{navy}\hrule height 3pt width \paperwidth}\vfill}}
+
+% Section label in the monospaced face, then the title.
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\vskip 11pt
+  {\ttfamily\fontsize{6.5}{8}\selectfont\color{sandd}%
+   \twodigits{\value{section}}\enspace\textemdash\enspace\insertsectionhead\par}
+  \vskip 1.5pt
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}
+  \vskip 2pt}
+
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{\hskip 1.5em
+    \vbox{\hsize=\dimexpr\paperwidth-3em\relax
+      {\color{sandl}\hrule height 0.5pt}\vskip 3.5pt
+      \hbox to \hsize{\ttfamily\fontsize{5.5}{7}\selectfont
+        \color{mute}EventFlow \textperiodcentered\ \teamname\hfill
+        \color{sandd}\twodigits{\value{framenumber}} / \inserttotalframenumber}}%
+    \hskip 1.5em}\vskip 5pt}
+
+\setbeamertemplate{itemize item}{\raisebox{0.22ex}{\color{sand}\rule{0.42em}{0.42em}}}
+\setbeamertemplate{itemize subitem}{\color{sandd}--}
+\setbeamertemplate{enumerate item}{{\ttfamily\footnotesize\color{sandd}\twodigits{\value{enumi}}}}
+
+% Blocks: a cream card with a navy edge, the title as a small label.
+\setbeamertemplate{block begin}{%
+  \par\vskip 0.5\baselineskip
+  \begin{tcolorbox}[enhanced, colback=cream, colframe=cream, boxrule=0pt, arc=1.5pt,
+      left=8pt, right=7pt, top=5pt, bottom=5pt, boxsep=0pt,
+      borderline west={2.2pt}{0pt}{navy}, before skip=0pt, after skip=0pt]
+    {\ttfamily\fontsize{6.5}{8}\selectfont\color{sandd}\insertblocktitle\par}\vskip 3pt
+    \color{ink}\raggedright}
+\setbeamertemplate{block end}{\end{tcolorbox}\vskip 0.3\baselineskip}
+
+% The eight-pointed star lattice behind the title slide.
+\newcommand{\starlattice}{%
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \clip (0,0) rectangle (\paperwidth,\paperheight);
+    \foreach \i in {0,...,11} {\foreach \j in {0,...,6} {
+      \begin{scope}[shift={(\i*1.5+0.5, \j*1.5+0.75)}, color=navy!90!white, line width=0.45pt]
+        \draw (-0.5,-0.5) rectangle (0.5,0.5);
+        \draw[rotate=45] (-0.5,-0.5) rectangle (0.5,0.5);
+      \end{scope}}}
+  \end{tikzpicture}}
+
+\newcommand{\stat}[2]{%
+  {\color{sandl}\fontsize{21}{24}\selectfont #1\par}\vskip 1pt
+  {\ttfamily\fontsize{6.5}{8.5}\selectfont\color{sand}#2\par}}
+
+% The sources slide closes the deck in the dress of the title slide: navy
+% ground, the star lattice, sand and cream type. The list itself is in
+% slides_sources.tex, which calls these hooks.
+\newcommand{\sourcesbegin}{\begingroup
+  \setbeamercolor{background canvas}{bg=navy}%
+  \setbeamertemplate{background}{\vbox to \paperheight{\offinterlineskip
+    \hbox to \paperwidth{\starlattice\hss}\vss}}%
+  \setbeamercolor{normal text}{fg=sandl,bg=navy}%
+  \setbeamercolor{itemize/enumerate body}{fg=sandl}%
+  \setbeamercolor{structure}{fg=sand}%
+  \setbeamertemplate{frametitle}{%
+    \nointerlineskip\vskip 10pt
+    \hbox to \dimexpr\paperwidth-3em\relax{\ttfamily\fontsize{6.5}{8}\selectfont\color{sand}%
+     \twodigits{\value{section}}\enspace\textemdash\enspace\insertsectionhead\hfill
+     The report gives the full reference list}
+    \vskip 3pt
+    {\color{sandl}\fontsize{17}{20}\selectfont\insertframetitle\par}
+    \vskip 3pt
+    {\color{sand}\rule{3.2em}{0.8pt}\par}}%
+  \setbeamertemplate{footline}{%
+    \hbox to \paperwidth{\hskip 1.5em
+      \vbox{\hsize=\dimexpr\paperwidth-3em\relax
+        {\color{navy!70!white}\hrule height 0.5pt}\vskip 3.5pt
+        \hbox to \hsize{\ttfamily\fontsize{5.5}{7}\selectfont
+          \color{sand}EventFlow \textperiodcentered\ \teamname\hfill
+          \twodigits{\value{framenumber}} / \inserttotalframenumber}}%
+      \hskip 1.5em}\vskip 5pt}}
+\newcommand{\sourcesend}{\endgroup}
+% A narrower bullet indent, so that fewer entries wrap and the list fits.
+\newcommand{\sourcesink}{\color{sandl}\setlength{\leftmargini}{1.15em}}
+\newcommand{\srchead}[1]{{\ttfamily\fontsize{6.5}{8}\selectfont\color{sand}#1}}
+% The note under the list moves into the header line of this design.
+\newcommand{\srcnote}[1]{}
+
+\hypersetup{pdfauthor={Team ZAI: Ahmed Waqqas Alawlaqi, Ali Saif Almehrzi, Insar Tungushbayev, Zayed Abdulhadi Amer Abdulhadi AlAhbabi, Ali Humaid Sulaiman Yaarobi},
+  pdftitle={EventFlow: Temporal Event Prediction}}

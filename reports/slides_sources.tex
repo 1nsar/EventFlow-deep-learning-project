@@ -1,0 +1,79 @@
+% The last slide of every deck: the main sources. The report has the full list,
+% with the place each one is used.
+%
+% A deck design may restyle this slide without touching the list: \sourcesbegin
+% and \sourcesend wrap the frame, \sourcesink is run inside it, \srchead sets
+% the group headings and \sourcesize the type size.
+% ---------------------------------------------------------------------------
+\providecommand{\sourcesbegin}{}
+\providecommand{\sourcesend}{}
+\providecommand{\sourcesink}{}
+\providecommand{\srchead}[1]{\textbf{#1}}
+\providecommand{\sourcesize}{\scriptsize}
+\providecommand{\srcnote}[1]{#1}
+\section{Sources}
+\sourcesbegin
+\begin{frame}{Sources}
+  \sourcesize\sourcesink
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \raggedright\sourcesink
+      \srchead{Task and data}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item AI2210 Deep Learning \& Neural Networks. \emph{Group project. EventFlow:
+              temporal event prediction}. Brief and dataset, MBZUAI, 2026.
+      \end{itemize}
+      \vspace{0.5em}
+      \srchead{Models}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item MacKay and Bauman Peto. A hierarchical Dirichlet language model.
+              \emph{Natural Language Engineering}, 1995.
+        \item Friedman. Greedy function approximation: a gradient boosting machine.
+              \emph{Annals of Statistics}, 2001.
+        \item Ke et al. LightGBM: a highly efficient gradient boosting decision tree.
+              \emph{NeurIPS}, 2017.
+        \item Cho et al. Learning phrase representations using RNN encoder--decoder for
+              statistical machine translation. \emph{EMNLP}, 2014.
+        \item Hochreiter and Schmidhuber. Long short-term memory. \emph{Neural
+              Computation}, 1997.
+        \item Bai, Kolter and Koltun. An empirical evaluation of generic convolutional and
+              recurrent networks for sequence modeling. arXiv:1803.01271, 2018.
+        \item Vaswani et al. Attention is all you need. \emph{NeurIPS}, 2017.
+        \item Su et al. RoFormer: enhanced Transformer with rotary position embedding.
+              arXiv:2104.09864, 2021.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \raggedright\sourcesink
+      \srchead{Calibration, blending and evaluation}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item Guo et al. On calibration of modern neural networks. \emph{ICML}, 2017.
+        \item Lakshminarayanan, Pritzel and Blundell. Simple and scalable predictive
+              uncertainty estimation using deep ensembles. \emph{NeurIPS}, 2017.
+        \item Genest and Zidek. Combining probability distributions: a critique and an
+              annotated bibliography. \emph{Statistical Science}, 1986.
+        \item Cawley and Talbot. On over-fitting in model selection and subsequent
+              selection bias in performance evaluation. \emph{JMLR}, 2010.
+        \item Cover and Thomas. \emph{Elements of Information Theory}. Wiley, 2006.
+      \end{itemize}
+      \vspace{0.5em}
+      \srchead{Generation}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item Lin. Divergence measures based on the Shannon entropy. \emph{IEEE
+              Transactions on Information Theory}, 1991.
+        \item Holtzman et al. The curious case of neural text degeneration. \emph{ICLR},
+              2020.
+      \end{itemize}
+      \vspace{0.5em}
+      \srchead{Software}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item Paszke et al. PyTorch. \emph{NeurIPS}, 2019.
+        \item Pedregosa et al. Scikit-learn. \emph{JMLR}, 2011.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6em}
+  \srcnote{The report gives the full reference list.}
+\end{frame}
+\sourcesend

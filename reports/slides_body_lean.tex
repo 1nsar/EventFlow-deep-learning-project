@@ -1,0 +1,503 @@
+% A shorter cut of slides_body.tex: the same frames, figures and tables, with
+% only the text a listener needs on screen. The rest is said aloud. Used by
+% slides_mbzuai_lean.tex.
+% ---------------------------------------------------------------------------
+\section{The task}
+\begin{frame}{The task}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      Predict a probability distribution over the \hl{next event} among 14 classes.
+      \[
+        \mathrm{LogLoss} = -\frac{1}{N}\sum_{i=1}^{N} \log p_{i,y_i}
+      \]
+      \begin{itemize}
+        \item 6{,}500 training histories, 1.2M events
+        \item 900 test prefixes of 90--250 events
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=0.95\linewidth]{\figs/data_classes.pdf}
+    \end{column}
+  \end{columns}
+
+  \begin{block}{Headline finding}
+    The event sequence carries \hl{almost all of the signal}. Sensors add 0.007 to a
+    tree model; the decoy columns add nothing.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The whole pipeline in one picture}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/pipeline.pdf}
+
+  \vspace{1.4em}
+  \raggedright
+  \begin{itemize}
+    \item \hl{Five models, four families}, one event history
+    \item Seeds are pooled first, then the models are blended
+    \item \hl{0.77 of the blend} is the rotary Transformer
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{The data}
+\begin{frame}{We audited every column before modelling}
+  \small
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Column(s) & Verdict & MI with next event \\
+    \midrule
+    \texttt{subsystem} & \textcolor{verdict}{deterministic function of the event} & --- \\
+    \texttt{device\_family}, \texttt{firmware\_channel} & \textcolor{verdict}{constant per sequence} & 0.0011 / 0.0001 \\
+    \texttt{shift\_code}, \texttt{operator\_group} & \textcolor{verdict}{sticky random walks} & 0.0005 / 0.00003 \\
+    \texttt{telemetry\_ch\_1..4}, \texttt{ambient\_index} & \textcolor{verdict}{decoys} & 0.0001--0.0012 \\
+    4 sensor pairs & \textcolor{verdict}{redundant}, $|r| = 0.60$--$0.80$ & --- \\
+    \texttt{coolant\_flow}, \texttt{vibration\_reading} & informative & 0.097 / 0.096 \\
+    \texttt{severity} & real, order-dependent signal & 0.131 \\
+    missing values & noise & 0.0001 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.2em}
+  \normalsize
+  Every informative sensor says more about the \hl{current} event than about the next one.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The sensors describe the present, not the future}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/data_mi.pdf}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \raggedright
+      Hollow dot: the event that just happened.
+
+      \vspace{0.3em}
+      Blue dot: the event that comes next.
+
+      \vspace{1.0em}
+      \hl{The blue dot is to the left for every informative sensor.}
+
+      \vspace{1.0em}
+      The five decoys sit at zero.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The sequence is sticky, and bursts escalate}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{0.6em}
+        \item $P(\text{next} = \text{current}) = \hl{0.38}$
+        \item \textsc{recovery} repeats with probability \hl{0.734}
+        \item Mean run length 1.61, and \hl{3.69} for \textsc{recovery}
+        \item \hl{Severity escalates within a burst}: $1.37 \to 1.43 \to 1.51 \to 1.58$
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/data_transitions.pdf}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Validation}
+\begin{frame}{Validation had to be rebuilt before anything could be compared}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.7em}
+    \item \hl{Split by sequence}, never by row
+    \item \hl{Score positions $\geq 90$}, the ones the test set asks about
+    \item \hl{Three splits}: \texttt{fit} trains, \texttt{inner} stops and calibrates,
+          \texttt{val} reports
+    \item Everything fitted is fitted \hl{inside the fold}
+    \item What optimism remains is bounded: cross-validation is 0.002--0.009 worse than
+          the held-out score
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The protocol in one picture}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/protocol.pdf}
+
+  \vspace{1.4em}
+  \raggedright
+  \begin{itemize}
+    \item Every position scored, as the template does: \hl{1.6874}
+    \item Only the positions the test set asks about: \hl{1.6300}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Models}
+\begin{frame}{Four model families, spanning the complexity range}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{8.0cm}@{}}
+    \toprule
+    Model & How it uses the history \\
+    \midrule
+    Smoothed $n$-gram & counts over the last $k$ events \\[0.5em]
+    Gradient-boosted trees \textit{(classical)} & hand-designed summaries of the prefix \\[0.5em]
+    GRU \textit{(deep)} & compresses the prefix into a recurrent state \\[0.5em]
+    Causal Transformer \textit{(deep)} & attends over the whole prefix; learned or
+      \hl{rotary} positions \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.4em}
+  All trained from scratch, with no pretrained weights. The deep models predict the next
+  event at \emph{every} position.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The model that carries the result}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/architecture.pdf}
+
+  \vspace{0.8em}
+  \raggedright
+  \begin{itemize}
+    \item A causal Transformer: 4 blocks, width 128
+    \item \hl{Rotary positions}: attention depends on the distance between two events
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{What was tuned, and what was fixed}
+  \centering
+  \resizebox{\linewidth}{!}{\input{tables/table_hparams.tex}}
+
+  \vspace{1.2em}
+  \raggedright
+  \begin{itemize}
+    \setlength{\itemsep}{0.5em}
+    \item \hl{Small sweeps}, scored on the held-out split
+    \item \hl{Fixed:} AdamW, one-cycle schedule, early stopping on \texttt{inner}
+    \item The optimism this leaves is \hl{0.002--0.009}, by cross-validation
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\begin{frame}{Results}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \resizebox{\linewidth}{!}{\input{tables/table_main.tex}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/ladder.pdf}
+    \end{column}
+  \end{columns}
+
+  \vspace{1.2em}
+  The template scores \hl{1.726}, worse than counting the last two events.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The ranking holds in every fold, and during training}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/cv_folds.pdf}
+
+      \vspace{0.8em}
+      \raggedright\small
+      Rotary beats the GRU by \hl{$0.0204 \pm 0.0008$} across five folds.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/training_curves.pdf}
+
+      \vspace{0.8em}
+      \raggedright\small
+      Rotary keeps improving after the other two have stopped.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Controlled experiments}
+\begin{frame}{Controlled experiments: one factor at a time}
+  \centering
+  \footnotesize
+  \input{tables/table_ablations_slide.tex}
+
+  \vspace{0.5em}
+  \small
+  \begin{block}{Noise floor}
+    Differences below \hl{${\approx}0.0016$ (tabular) and ${\approx}0.006$ (deep)} are not
+    interpretable. The sensors clear that line; the decoys added on top of them do not.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{One row in that table was not a result}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      The LSTM scored \hl{0.153 worse} than the GRU. Same configuration and seed, two
+      backends:
+      \vspace{0.8em}
+
+      \centering
+      \begin{tabular}{lrr}
+        \toprule
+        & Metal (MPS) & CPU \\
+        \midrule
+        LSTM & \textcolor{bad}{1.6100} & 1.4663 \\
+        GRU  & 1.4658 & 1.4659 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{What we take from it}
+        The number belongs to the accelerator, not the model.
+
+        \vspace{0.4em}
+        On the CPU the LSTM \hl{matches} the GRU.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The problem was the position encoding, not the Transformer}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      Our first Transformer lost to the GRU by 0.058. Then we changed one thing:
+      \vspace{0.6em}
+
+      \centering
+      \includegraphics[width=\linewidth]{\figs/position_encoding.pdf}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Why it matters here}
+        With rotary positions, attention depends on \hl{how far apart} two events are.
+
+        \vspace{0.4em}
+        A learned index embedding has to relearn the same pattern at every offset.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{The submitted model}
+\begin{frame}{The submitted model: pool seeds first, then blend}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/seed_pooling.pdf}
+
+      \vspace{0.8em}
+      \raggedright\small
+      Pooling seeds is worth \hl{0.0148} for the GRU and \hl{0.0118} for the rotary
+      Transformer.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/blend_weights.pdf}
+
+      \vspace{0.8em}
+      \raggedright\small
+      Held-out log loss \hl{1.4212}. The blend is, in effect, five pooled rotary
+      Transformers.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The test set, scored once}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/test_against_heldout.pdf}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering\scriptsize
+      \resizebox{\linewidth}{!}{\input{tables/table_test.tex}}
+
+      \vspace{1.0em}
+      \raggedright\small
+      \begin{itemize}
+        \item Submitted blend: \hl{1.4398}
+        \item 95\% interval $[1.357, 1.519]$ contains the held-out 1.4212
+        \item \hl{Same model ordering} as in validation
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Error analysis}
+\begin{frame}{Why not higher? We looked, then bounded it}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      53.9\% top-1 on 14 classes. What we tried:
+      \vspace{0.6em}
+
+      \centering\footnotesize
+      \begin{tabular}{lr}
+        \toprule
+        Tried & Effect on log loss \\
+        \midrule
+        6 new feature groups (best) & $-0.0002$ \\
+        \quad stacked $n$-gram probabilities & \textcolor{bad}{$+0.0023$} \\
+        \quad explicit event pairs & \textcolor{bad}{$+0.0103$} \\
+        GRU $\times 3.5$ parameters & \textcolor{bad}{$+0.0032$} \\
+        GRU $\times 13$ parameters & \textcolor{bad}{$+0.0089$} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{The ceiling}
+        The GRU pool is calibrated: mean top probability \hl{0.531}, accuracy 0.534.
+
+        \vspace{0.4em}
+        Fano's inequality: 90\% accuracy needs $H \le 0.58$ nats. Our most favourable
+        estimate is \hl{1.19}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Where the model fails}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/error_by_current_event}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/error_vs_prefix}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  Difficulty tracks how \hl{sticky} the current state is.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Are the probabilities honest, and what gets confused?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.35\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/reliability}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/confusion}
+    \end{column}
+    \begin{column}{0.20\textwidth}
+      \raggedright\small
+      \hl{Calibrated:} the fitted temperature is 1.008.
+
+      \vspace{1.0em}
+      \hl{Confusion} goes to \textsc{recovery}, the commonest class.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Generation}
+\begin{frame}{Generating event sequences}
+  300 held-out prefixes of 90--200 events, 20 sampled continuations of 50 steps each:
+  \hl{6{,}000 rollouts} from the selected \hl{GRU}, compared with the real continuations.
+
+  \vspace{1.0em}
+  \textbf{Five aspects, ten measures}
+  \begin{itemize}
+    \setlength{\itemsep}{0.35em}
+    \item \textbf{marginal}: event frequencies
+    \item \textbf{sequential}: bigrams and trigrams \hfill
+          \textcolor{accent}{order-sensitive}
+    \item \textbf{longer-range}: run lengths, pairs ten steps apart \hfill
+          \textcolor{accent}{order-sensitive}
+    \item \textbf{diversity}: unique 4-grams, duplicates, overlap with training
+    \item \textbf{temporal}: inter-arrival gaps and burst lengths \hfill
+          \textcolor{accent}{order-sensitive}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{A representative rollout}
+  \centering
+  \includegraphics[width=\linewidth]{\figs/rollouts.pdf}
+
+  \vspace{0.8em}
+  \raggedright
+  \begin{itemize}
+    \item All three samples continue the \textsc{recovery} burst, then \hl{diverge}
+    \item None copies the real continuation: the model is sampling, not recalling
+  \end{itemize}
+
+  \vspace{0.6em}
+  \scriptsize \textsc{rec} recovery, \textsc{vib} vibration warning, \textsc{mnt}
+  maintenance check, \textsc{tmp} temperature warning, \textsc{clf} cooling fault,
+  \textsc{con} cooling activated, \textsc{cmp} component replaced, \textsc{ems} emergency
+  stop, \textsc{ld+}/\textsc{ld-} load increase/decrease, \textsc{rtn} routine check,
+  \textsc{prs} pressure warning, \textsc{snr} sensor reset.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Order is what separates the decoders}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{\figs/generation_diagnostics.pdf}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{0.7em}
+        \item \textcolor{second}{\textbf{Control}}: the real continuations, shuffled
+        \item Plain sampling is \hl{14 times closer} to the real data than the control
+        \item \hl{Greedy decoding is worse than shuffling}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Generation: what the diagnostics say}
+  \centering
+  \resizebox{\linewidth}{!}{\input{tables/table_generation.tex}}
+
+  \vspace{0.8em}
+  \small
+  \begin{block}{The control is what makes the table readable}
+    Shuffled real continuations score \hl{best on unigrams} (0.0003) and fail every
+    order-sensitive diagnostic. Sampling \hl{matches the real diversity}: 0.296 against
+    0.290.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\section{Conclusions}
+\begin{frame}{Conclusions}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.55em}
+    \item \hl{Representation beat capacity.} Bigger models were worse.
+    \item \hl{How order is encoded mattered more than which model.} Rotary positions:
+          1.517 to 1.443.
+    \item \hl{Most of the side information is a distraction.} Sensors add 0.007 to the
+          trees; known-noise columns add nothing.
+    \item \hl{Validation came first.} Scoring every position is not comparable with the
+          test set.
+    \item \hl{Ablations need a noise floor and a control.}
+  \end{enumerate}
+
+  \vspace{0.9em}
+  \small
+  \textbf{Test set, scored once:} \hl{1.4398}. Held-out: 1.4212.
+
+  \vspace{0.3em}
+  \textbf{Limitations:} hyperparameters were chosen on the split we report; rotary
+  positions came late; sensors were tested only in the trees; one dataset.
+\end{frame}
+
+\input{slides_sources.tex}

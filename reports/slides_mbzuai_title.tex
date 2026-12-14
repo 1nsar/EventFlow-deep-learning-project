@@ -1,0 +1,36 @@
+% The title slide of the second deck design.
+% --------------------------------------------------------------- title ------
+{\setbeamercolor{background canvas}{bg=navy}
+\setbeamertemplate{background}{\vbox to \paperheight{\offinterlineskip\hbox to \paperwidth{\starlattice\hss}\vss}}
+\begin{frame}[plain,noframenumbering]
+  \vspace{0.4em}
+  % Drop the university's logo at reports/assets/mbzuai_logo.pdf and it appears here.
+  \IfFileExists{assets/mbzuai_logo.pdf}{\includegraphics[height=0.9cm]{assets/mbzuai_logo.pdf}\par\vspace{1.2em}}{}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+      {\ttfamily\fontsize{8}{10}\selectfont\color{sand}AI2210 \textperiodcentered\ Deep Learning
+        \& Neural Networks\par}
+      \vspace{0.9em}
+      {\color{sandl}\fontsize{30}{35}\selectfont EventFlow\par}
+      \vspace{0.15em}
+      {\color{sandl}\fontsize{19}{24}\selectfont Temporal event prediction\par}
+      \vspace{1.3em}
+      {\color{sand}\rule{3.2em}{0.8pt}\par}
+      \vspace{0.9em}
+      {\color{white}\fontsize{11}{14}\selectfont\teamname\par}
+      \vspace{0.45em}
+      {\color{sandl}\fontsize{7.5}{12}\selectfont
+        \memberA\quad\textperiodcentered\quad\memberB\quad\textperiodcentered\quad\memberC\\
+        \memberD\quad\textperiodcentered\quad\memberE\par}
+      \vspace{1.1em}
+      {\ttfamily\fontsize{6.5}{8}\selectfont\color{sand}\reportdate\par}
+    \end{column}
+    \begin{column}{0.25\textwidth}
+      \stat{1.4398}{log loss on the test set}
+      \vspace{0.7em}{\color{navy!70!white}\hrule height 0.5pt}\vspace{0.7em}
+      \stat{14}{event classes to predict}
+      \vspace{0.7em}{\color{navy!70!white}\hrule height 0.5pt}\vspace{0.7em}
+      \stat{6,500}{training histories}
+    \end{column}
+  \end{columns}
+\end{frame}}
