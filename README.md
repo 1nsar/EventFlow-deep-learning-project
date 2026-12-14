@@ -21,8 +21,8 @@ Given the events a system has produced so far, output a probability for each of 
 [Quick start](#quick-start) ·
 [How it works](#how-it-works) ·
 [Reproduce](#reproducing-the-results) ·
-[Report (PDF)](reports/report.pdf) ·
-[Slides (PDF)](reports/slides.pdf) ·
+[Report (PDF)](reports/report_mbzuai.pdf) ·
+[Slides (PDF)](reports/slides_mbzuai.pdf) ·
 [Contributors](#contributors)
 
 </div>
@@ -41,6 +41,7 @@ Given the events a system has produced so far, output a probability for each of 
 <table align="center">
 <tr>
 <td align="center"><b>1.421</b><br><sub>log loss<br>held-out split</sub></td>
+<td align="center"><b>1.440</b><br><sub>log loss<br>provided test set, scored once</sub></td>
 <td align="center"><b>1.432 ± 0.003</b><br><sub>log loss<br>5-fold cross-validation</sub></td>
 <td align="center"><b>53.9%</b><br><sub>top-1 accuracy<br>14 classes</sub></td>
 <td align="center"><b>80.2%</b><br><sub>top-3 accuracy</sub></td>
@@ -54,7 +55,7 @@ Given the events a system has produced so far, output a probability for each of 
 | Class prior | class frequencies | 2.165 |
 | Provided template (logistic regression) | the current row and its sensors | 1.726 |
 | Smoothed n-gram, order 5 | the last 5 events | 1.630 |
-| Transformer, learned positions | the whole history, attention | 1.517 |
+| Transformer, learned positions, one seed | the whole history, attention | 1.504 |
 | Gradient-boosted trees | hand-built summaries of the history | 1.476 |
 | GRU, one seed | the whole history, recurrent state | 1.456 |
 | GRU, 5 seeds pooled | geometric mean of 5 runs | 1.440 |
@@ -65,6 +66,24 @@ Given the events a system has produced so far, output a probability for each of 
 The 95% bootstrap interval of the submitted blend is [1.412, 1.431], resampling whole
 sequences.
 
+### On the provided test set
+
+The test set was scored once, after the model was frozen. It asks for one prediction for
+each of 900 sequences.
+
+| Model | Held-out split | Test set | Test top-1 | Test top-3 |
+|---|---:|---:|---:|---:|
+| Smoothed n-gram, order 5 | 1.630 | 1.653 | 50.7% | 73.0% |
+| Transformer, learned positions, 3 seeds pooled | 1.489 | 1.497 | 53.9% | 77.4% |
+| Gradient-boosted trees | 1.476 | 1.475 | 56.4% | 79.1% |
+| GRU, 5 seeds pooled | 1.440 | 1.460 | 54.9% | 79.1% |
+| Transformer, rotary positions, 5 seeds pooled | 1.422 | 1.441 | 55.0% | 80.1% |
+| **Submitted blend** | **1.421** | **1.440** | **55.8%** | **80.2%** |
+
+The 95% bootstrap interval of the test score is [1.357, 1.519]. It is much wider than the
+held-out one because it rests on 900 predictions, not 122,705, and it contains the held-out
+estimate. The models finish in the same order by log loss on both.
+
 > [!IMPORTANT]
 > **Two findings carry the result.**
 > 1. **How the Transformer is told about order.** With learned absolute positions it is
@@ -72,14 +91,16 @@ sequences.
 >    apart two events are, the same network is the strongest (−0.074 at a fixed size and
 >    seed). A control run isolates the change: see `scripts/course_architectures.py`.
 > 2. **Pooling seeds beats mixing architectures.** Five seeds of one model pooled are
->    worth 0.012 to 0.015; blending different single-seed models is worth 0.006. So each
+>    worth 0.012 to 0.018; blending different single-seed models is worth 0.006. So each
 >    architecture enters the blend as one pooled member.
 
 > [!NOTE]
-> **The sensors add nothing measurable.** The dataset ships sixteen sensor channels.
-> Adding them moves the loss by less than the same model moves between random states, and
-> adding five columns already shown to be noise moves it by just as much. The event
-> sequence is very nearly all there is.
+> **The event sequence carries almost all of the signal.** The dataset ships sixteen
+> sensor channels. On top of the event history, the eleven informative ones improve the
+> tree model by 0.007, which is above its noise floor (0.0016) but a ninth of what
+> summarising the history is worth. Five columns already shown to be noise add nothing
+> further (0.0004). The sensors were tested in the tree model only and are not in the
+> submitted model.
 
 ### The result in two pictures
 
@@ -110,8 +131,9 @@ The ranking is the same in every one of five folds.
 
 | I want to… | Go to |
 |---|---|
-| read the full write-up | [`reports/report.pdf`](reports/report.pdf) |
-| see the presentation | [`reports/slides.pdf`](reports/slides.pdf) |
+| read the full write-up | [`reports/report_mbzuai.pdf`](reports/report_mbzuai.pdf) |
+| see the presentation | [`reports/slides_mbzuai.pdf`](reports/slides_mbzuai.pdf) |
+| see the presentation with less text on each slide | [`reports/slides_mbzuai_lean.pdf`](reports/slides_mbzuai_lean.pdf) |
 | see every result as a chart | [`docs/RESULTS.md`](docs/RESULTS.md) |
 | look at the data analysis | [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) |
 | compare the models | [`notebooks/02_models.ipynb`](notebooks/02_models.ipynb) |
@@ -148,11 +170,12 @@ EventFlow-deep-learning-project/
 │
 ├── scripts/                   one-off studies and build helpers
 │   ├── run_all.sh             every stage, end to end
-│   ├── build_report.sh        regenerate tables, compile both PDFs
+│   ├── build_report.sh        regenerate tables, compile the PDFs (both designs)
 │   ├── run_notebooks.sh       execute the notebooks in place
 │   ├── make_report_tables.py  every table in the report, from experiments/results.csv
 │   ├── make_readme_figure.py  the chart at the top of this page
 │   ├── make_result_figures.py the charts in docs/RESULTS.md
+│   ├── make_report_figures.py the charts and diagrams in the report and slides
 │   ├── protocol_effect.py     what the evaluation protocol is worth
 │   ├── check_lstm_backend.py  an LSTM result that belonged to the accelerator
 │   ├── relog_lstm_cpu.py      the corrected LSTM row
@@ -261,9 +284,12 @@ This is what makes the comparisons meaningful.
    long, so validation scores predictions at index ≥ 90 (`MIN_EVAL_POS` in
    `eventflow/config.py`). Scoring every position, as the provided template does, gives
    numbers that are not comparable to the test score.
-3. **Keep the reported split untouched.** `fit` trains the model. `inner` is held back and
+3. **Fit nothing on the reported split.** `fit` trains the model. `inner` is held back and
    halved: one half for early stopping, the other for the calibration temperature and the
-   blend weights. `val` produces the reported number.
+   blend weights. `val` produces the reported number. The hyperparameter sweeps do compare
+   their candidates on `val`, so a selected configuration's score there is slightly
+   optimistic: under cross-validation each one is 0.002 to 0.009 worse. The test set is
+   the clean estimate.
 4. **Five-fold cross-validation** for the final comparison, with the same protocol inside
    each fold.
 5. **Everything fitted is fitted inside the fold**: counts, class priors, gap quantiles,
@@ -310,13 +336,14 @@ The exploratory analysis in `notebooks/01_eda.ipynb` drives the feature design:
   `operator_group` are sticky random walks. All four have mutual information below
   0.002 nats with the next event.
 - `telemetry_ch_1..4` and `ambient_index` are decoys (mutual information 0.0001–0.0012,
-  no correlation with anything else).
+  |r| ≤ 0.12 with every other column).
 - Four sensor pairs are strongly redundant (|r| = 0.60–0.80).
-- For every sensor, mutual information with the *current* event is at least as large as
-  with the *next* one: the sensors largely re-encode what is already known.
+- For every informative sensor, mutual information with the *current* event is larger
+  than with the *next* one: the sensors largely re-encode what is already known.
 - Missing values are missing completely at random (about 1.5% per column).
 
-Sensors are therefore off by default in `FeatureSpec` and kept only as an ablation arm.
+Sensors are therefore off by default in `FeatureSpec` and kept as an ablation arm. That
+ablation found them worth 0.007 to the tree model, and the decoys worth nothing on top.
 
 </details>
 
@@ -338,7 +365,7 @@ Each stage writes a log to `experiments/logs/` and appends its runs to
 | baselines | `python3 -m eventflow.run --stage baselines` | trivial and count-based references |
 | models | `python3 -m eventflow.run --stage models` | the main approaches, one run each |
 | tune | `python3 -m eventflow.run --stage tune` | hyperparameter sweeps |
-| select | `python3 -m eventflow.run --stage select` | freeze the chosen configuration |
+| select | `python3 -m eventflow.run --stage select` | freeze the chosen configuration (run `final` again after it) |
 | noise | `python3 -m eventflow.run --stage noise` | measure the noise floor |
 | ablations | `python3 -m eventflow.run --stage ablations` | one-factor-at-a-time studies |
 | seeds | `python3 -m eventflow.run --stage seeds` | seed-to-seed spread |
@@ -348,7 +375,9 @@ Each stage writes a log to `experiments/logs/` and appends its runs to
 | error analysis | `python3 -m eventflow.analysis` | error tables and figures |
 | generation | `python3 -m eventflow.generate` | rollouts and their diagnostics |
 
-Prefix each command with `PYTHONPATH=.` when running from the repository root.
+Prefix each command with `PYTHONPATH=.` when running from the repository root. The stages
+depend on each other in the order shown: `select` reads the rows `tune` logged, and `cv`
+and `final` read the configuration `select` froze.
 
 > [!TIP]
 > Run `--stage noise` before reading any ablation. It refits one configuration under
@@ -368,6 +397,21 @@ bash scripts/run_notebooks.sh
 
 `build_report.sh` needs `tectonic` to compile the PDFs.
 
+The submitted report and slides are `report_mbzuai.pdf` and `slides_mbzuai.pdf`, set in
+the navy, sand and cream of the university's website by `report_mbzuai.tex` and
+`slides_mbzuai.tex`. `report.tex` and `slides.tex` set the same content in a plainer
+design; the script builds those PDFs too, but they are not committed. The words are in
+`report_body.tex` and `slides_body.tex`, so the two designs cannot drift apart, and
+`scripts/make_report_figures.py` draws the figures once for each.
+
+`slides_mbzuai_lean.tex` is a shorter cut of the deck: the same slides, figures and
+tables with only the text a listener needs on screen. Its frames are in
+`slides_body_lean.tex`.
+
+The sources are cited in the report and listed at its end; the reference list does not
+count towards the page limit. Every deck closes with a slide of the main ones
+(`slides_sources.tex`).
+
 ### The test set is evaluated once
 
 `run_all.sh` does not touch the test set. Scoring it a second time, after seeing the first
@@ -381,6 +425,21 @@ PYTHONPATH=. python3 -m eventflow.final_test
 It reads `experiments/selected_config.json`, so the model scored on the test set is the
 one the validation experiments chose, and it refuses to overwrite an existing
 `experiments/final_test_results.json`.
+
+This has been done: the result is in `experiments/final_test_results.json`, its log in
+`experiments/logs/final_test.log` and its bootstrap interval in
+`experiments/final_test_interval.json`. Because that result file is committed, the
+command above stops with a message in this repository. That is deliberate. To reproduce
+the evaluation from the raw files, refit and score again with
+
+```bash
+PYTHONPATH=. python3 -m eventflow.final_test --force
+```
+
+which overwrites the result file and saves the predicted probabilities to
+`artifacts/test_probabilities.npy` (`artifacts/` is not committed). The interval is then
+recomputed from those saved predictions, without refitting anything, by
+`python3 -m eventflow.final_test --interval`.
 
 The same code path can be rehearsed first, as often as needed, on a pseudo test set carved
 out of the training file. The rehearsal never reads the provided test files:
@@ -412,8 +471,10 @@ no cluster is needed.
 | `device`, `code_version` | hardware and git revision that produced the row |
 
 Log losses are not bit-identical across hardware backends, so a result is reproducible
-together with its `device`. Rows produced before the first commit existed carry
-`nogit-dirty` in `code_version`.
+together with its `device`. `device` is the accelerator of the session that produced the
+row; the count-based and tree models always run on the CPU. The experiments were run
+before the repository's first commit, so every row carries `nogit-dirty` in
+`code_version`; a row is tied to its code by `name` and `config`, not by a revision.
 
 </details>
 

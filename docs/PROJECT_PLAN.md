@@ -18,7 +18,7 @@ been opened.
 The plan was written before the experiments ran, and three things in it were later
 overturned by those experiments. It is kept in the repository because the changes are
 part of the argument, not in spite of them. **Where this document and the report
-disagree, the report is correct** — every number in `reports/report.tex` is generated
+disagree, the report is correct** — every number in `reports/report_mbzuai.pdf` is generated
 from `experiments/results.csv` by `scripts/make_report_tables.py`.
 
 What changed, and why:
@@ -30,13 +30,14 @@ What changed, and why:
    `experiments/protocol_effect.json`. That also explains the two class-prior figures
    below: 2.245 over all positions (§3 opening) and 2.165 over the scored region (§3
    table), which are the same quantity under the two protocols.
-2. **"Sensors make it worse" was wrong, and the control is what showed it.** Under the
-   final protocol, adding the eleven informative sensors *improves* the tabular model by
-   0.0068 — but adding five columns already identified here as pure decoys improves it by
-   0.0071, and the measured noise floor for that model is ±0.0008 (so ~0.0016 is the
-   smallest interpretable difference). Both effects are noise. The defensible claim is
-   "nothing measurable on top of event history", in either direction, and it rests on the
-   decoy arm rather than on the sign of a single ablation.
+2. **"Sensors make it worse" was wrong.** Under the final protocol, adding the eleven
+   informative sensors *improves* the tabular model by 0.0067, and the measured noise
+   floor for that model is ±0.0008 (so ~0.0016 is the smallest interpretable difference):
+   a small, real gain. The control is the arm that adds the five columns identified here
+   as decoys on top of the sensors: it moves the loss by a further 0.0004, which is
+   noise. The defensible claim is that the informative sensors carry a little signal
+   beyond the event history and the decoys none. The sensors were tested in the tree
+   model only and are not in the submitted model.
 3. **The feature-based ceiling in §3 was pessimistic.** The plan's best tabular model
    reached 1.541 under the old protocol; the submitted model reaches 1.4212 under the new
    one (1.4374 before rotary positions were tried for the Transformer). Two decisions
@@ -45,9 +46,12 @@ What changed, and why:
    four different single-seed architectures) and computing the training loss at every
    position rather than only the scored ones (worth 0.0159).
 
-One finding in §4 survived intact and became the report's spine: the event sequence is
-very nearly a sufficient statistic, and the provided template's single-row view is worth
+One finding in §4 survived and became the report's spine: the event sequence carries
+almost all of the usable signal, and the provided template's single-row view is worth
 less than one extra event of history.
+
+The repository layout sketched near the end of this document is also the planned one.
+The layout as built is in the README.
 
 ---
 

@@ -5,8 +5,11 @@
 Every chart on this page is drawn from the experiment log, not typed by hand:
 `scripts/make_readme_figure.py` and `scripts/make_result_figures.py` read
 `experiments/results.csv` and the stage logs, and `python3 -m eventflow.analysis` draws
-the error-analysis figures. Lower log loss is better throughout. All numbers are on
-held-out training sequences; the provided test set is scored separately, once.
+the error-analysis figures. The report and the slides use print versions of the same
+charts, plus the pipeline, data and rollout figures, drawn by
+`scripts/make_report_figures.py` into `reports/figures/`. Lower log loss is better throughout. The charts are on
+held-out training sequences; the provided test set was scored separately, once, and its
+result is in [the last section](#9-the-provided-test-set).
 
 **Contents:** [the ladder](#1-from-the-class-prior-to-the-submitted-blend) ·
 [position encoding](#2-the-change-that-mattered-most) ·
@@ -15,7 +18,8 @@ held-out training sequences; the provided test set is scored separately, once.
 [seed pooling](#5-what-pooling-seeds-is-worth) ·
 [the blend](#6-what-the-submitted-blend-is-made-of) ·
 [calibration](#7-are-the-probabilities-honest) ·
-[errors](#8-where-the-model-is-wrong)
+[errors](#8-where-the-model-is-wrong) ·
+[the test set](#9-the-provided-test-set)
 
 ---
 
@@ -127,3 +131,23 @@ loss comes from the four commonest classes.
 Three classes are never the single most likely prediction (`CONTROL_ALERT`,
 `PRESSURE_WARNING`, `ROUTINE_CHECK`). Each is under 1.3% of rows, so under log loss this
 is the correct behaviour, and it is why accuracy is a poor headline metric for this task.
+
+## 9. The provided test set
+
+The test set was scored once, after the model was frozen, by `eventflow/final_test.py`.
+It asks for one prediction for each of 900 sequences.
+
+| Model | Held-out split | Test set | Test top-1 | Test top-3 |
+|---|---:|---:|---:|---:|
+| Smoothed n-gram, order 5 | 1.630 | 1.653 | 50.7% | 73.0% |
+| Transformer, learned positions, 3 seeds pooled | 1.489 | 1.497 | 53.9% | 77.4% |
+| Gradient-boosted trees | 1.476 | 1.475 | 56.4% | 79.1% |
+| GRU, 5 seeds pooled | 1.440 | 1.460 | 54.9% | 79.1% |
+| Transformer, rotary positions, 5 seeds pooled | 1.422 | 1.441 | 55.0% | 80.1% |
+| **Submitted blend** | **1.421** | **1.440** | **55.8%** | **80.2%** |
+
+The submitted blend scores **1.440**, with a 95% bootstrap interval of [1.357, 1.519].
+The interval is wide because it rests on 900 predictions where the held-out split has
+122,705, and it contains the held-out estimate of 1.421. The models finish in the same
+order by log loss on both. Accuracy orders them differently: the tree model has the
+highest top-1 accuracy on the test set and only the fourth-best log loss.
